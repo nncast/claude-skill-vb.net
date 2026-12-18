@@ -25,9 +25,10 @@ Repo -> project folder -> database:
 
 Each repo nests the project one level deeper than the solution
 (`vb.net-x/Project/Project/*.vb`), except MWRS, which is just
-`vb.net-water-refilling-station/MWRS/`. Pharmacy carries two stale `.vbproj`
-files beside the real one (`BACKUP SYSTEM`, `PharmaInventory`); build
-`PharmacyInventory.vbproj`. Each repo has `database/<name>.sql` with the
+`vb.net-water-refilling-station/MWRS/`. Pharmacy carries three `.vbproj` files; the
+solution builds **`PharmaInventory.vbproj`**, and `PharmacyInventory.vbproj`
+and `BACKUP SYSTEM.vbproj` are the stale ones. Only PharmaInventory has the
+right `..\lib\` HintPaths; the others fail on PowerPacks and MySql.Data. Each repo has `database/<name>.sql` with the
 schema and seed rows.
 
 ## Hard rules
@@ -140,6 +141,42 @@ matters is not size. It is the four columns the others are empty in:
 a logic module, dialog forms, raised guards, and an audit trail. Those are
 the things to carry across when touching any of the other five.
 
+### Carried across, December 2026
+
+The other five now have the first, third and fourth of these. The shape that
+worked in each, worth following for anything new:
+
+- **A logic module per cluster of tables**, not per form:
+  `EmployeeLogic`/`LeaveLogic`/`RecordsLogic` (employee-management),
+  `OrderLogic`/`DeliveryLogic`/`StockLogic` (pharmacy), `BillingLogic`
+  (billing), `PatientLogic`/`AppointmentLogic` (clinic), one `RecordsLogic`
+  (simple-crud). Each function: guards first, then
+  `BeginTransaction`/work/`LogActivity`/`CommitTransaction`, with
+  `RollbackTransaction` + `Throw` in the `Catch`.
+- **The form keeps only control-level checks** - a box has something in it, a
+  date parses - and catches `ApplicationException` to `MsgBox` its message
+  unchanged, with a second `Catch ex As Exception` for everything else.
+- **`LogActivity(module, action, recordId)`** in the repo's globals module,
+  writing `activitylog`/`tblactivitylog`. It joins the open transaction via
+  `InTransaction()` and swallows its own errors: a trail nobody can write is
+  not worth failing a save over. `EnsureActivityLogTable()` creates the table
+  on first use, so an existing database needs no script.
+- **The actor column is never a foreign key.** employee-management stores
+  `employeeid NULL`, clinic stores `actorrole` + `actorid`. Deleting someone
+  must not erase the record that they were deleted; the view shows
+  "(account removed)".
+- **Reaching the log follows the app.** A sidebar item where there is a
+  sidebar (employee-management, billing, pharmacy), a button opening a dialog
+  where there is not (clinic, and simple-crud on all five forms since it has
+  no main menu).
+- **Verify by running the logic, not the UI.** Add
+  `<Assembly: InternalsVisibleTo("XCheck")>` to `AssemblyInfo.vb`, build to a
+  scratch `OutDir`, revert the attribute, then `csc` a small C# host that
+  references the exe and calls the module against a throwaway `zz_claude_*`
+  database built from a **sanitised** copy of the repo's `.sql` (strip whole
+  `CREATE DATABASE`/`USE` statements first, or importing it wipes the real
+  one). Assert that refusals leave neither a record nor a log line.
+
 ### Carry these across
 
 1. **Give multi-table work its own module.** The other five put every
@@ -163,8 +200,8 @@ the things to carry across when touching any of the other five.
    place inside the grid, which is why their forms are long.
 6. **Watch for stray files.** employee-management carries an empty
    `Admin/Conn.vb` holding nothing but `Module Conn` / `End Module`, and
-   pharmacy has two `.vbproj` files beside the real one. None of them are in
-   the build. Check `.vbproj` for what is actually compiled before assuming a
+   pharmacy has two stale `.vbproj` files beside `PharmaInventory.vbproj`,
+   which is the one the solution builds. None of them are in the build. Check `.vbproj` for what is actually compiled before assuming a
    file matters.
 
 ### Business rules live outside the forms
