@@ -1,15 +1,17 @@
-<h1 align="center">claude-skills</h1>
+<h1 align="center">claude-skill-vb.net</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/skills-1-D97757?style=flat-square" alt="skills">
+  <img src="https://img.shields.io/badge/VB.NET-Windows_Forms-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt="VB.NET">
   <img src="https://img.shields.io/badge/status-maintained-1A7F37?style=flat-square" alt="status">
   <img src="https://img.shields.io/badge/Claude_Code-skills-D97757?style=flat-square&logo=anthropic&logoColor=white" alt="Claude Code">
   <img src="https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square" alt="license">
 </p>
 
-Skills for [Claude Code](https://claude.com/claude-code): short written-down
-conventions for projects of mine that span more than one repository, so the
-same ground does not get re-derived in every session.
+A skill for [Claude Code](https://claude.com/claude-code) covering my six
+[`vb.net-*`](https://github.com/nncast?tab=repositories&q=vb.net) Windows Forms
+apps. They share a data-access module, a form layout and a set of habits, and
+MWRS sets the architecture the others are drafts of. Written down once here so
+the same ground is not re-derived in every session.
 
 A skill is a folder with a `SKILL.md` inside it. The frontmatter says what the
 skill is for, and Claude Code loads the body when the work matches.
@@ -18,7 +20,7 @@ skill is for, and Claude Code loads the body when the work matches.
 
 | Skill | What it covers |
 |---|---|
-| [`vbnet-winforms`](skills/vbnet-winforms/SKILL.md) | The six `vb.net-*` Windows Forms apps: the `Conn` data-access module they share, the section-form conventions, editing `.Designer.vb` as text, PowerPacks shapes and anchoring, building and screenshotting a form, and the rule about never running against a real database. |
+| [`vbnet-winforms`](skills/vbnet-winforms/SKILL.md) | The architecture MWRS sets the pattern for (business rules in their own module, one transaction per operation, activity logging, dialogs that pass data by property and answer with `DialogResult`), the `Conn` data-access module all six share, the section-form conventions, editing `.Designer.vb` as text, PowerPacks shapes and anchoring, building and screenshotting a form, and the rule about never running against a real database. |
 
 ## Using them
 
@@ -28,14 +30,14 @@ skills load in every project without being committed to any of them.
 Windows:
 
 ```
-git clone https://github.com/nncast/claude-skills.git
+git clone https://github.com/nncast/claude-skill-vb.net.git
 mklink /J "%USERPROFILE%\.claude\skills\vbnet-winforms" "<clone>\skills\vbnet-winforms"
 ```
 
 macOS and Linux:
 
 ```
-git clone https://github.com/nncast/claude-skills.git
+git clone https://github.com/nncast/claude-skill-vb.net.git
 ln -s <clone>/skills/vbnet-winforms ~/.claude/skills/vbnet-winforms
 ```
 

@@ -1,13 +1,14 @@
 ---
 name: vbnet-winforms
-description: Use when writing, restyling or debugging any of the VB.NET Windows Forms apps in Projects\vb.net-* (employee management, billing and collection, clinic appointments, pharmacy inventory, water refilling station, simple CRUD). Covers the data-access and form conventions those repos share, how to edit .Designer.vb layouts safely, PowerPacks shapes and anchoring, building and screenshotting a form, and the rule about never touching a real database.
+description: Use when writing, restyling or debugging any of the VB.NET Windows Forms apps in Projects\vb.net-* (employee management, billing and collection, clinic appointments, pharmacy inventory, water refilling station, simple CRUD). Covers the architecture MWRS sets the pattern for (domain logic in its own module, one transaction per operation, activity logging, dialogs by DialogResult), the data-access and form conventions all six share, how to edit .Designer.vb layouts safely, PowerPacks shapes and anchoring, building and screenshotting a form, and the rule about never touching a real database.
 ---
 
 # VB.NET WinForms apps
 
 Six sibling repos, all .NET Framework 4.8.1 Windows Forms from a Visual
 Studio 2012 layout, all talking to XAMPP MariaDB through MySql.Data, and all
-built on the same handful of conventions. Visual Studio is not driven from
+built on the same handful of conventions. **MWRS (water refilling station) is
+the one that went furthest; when something needs a shape, copy MWRS.** Visual Studio is not driven from
 here: designer files are edited as text, then the result is built and
 screenshotted.
 
@@ -23,8 +24,11 @@ Repo -> project folder -> database:
 | vb.net-simple-crud | simpleCRUD | dbstudent | SQLite or MySQL |
 
 Each repo nests the project one level deeper than the solution
-(`vb.net-x/Project/Project/*.vb`), except MWRS, which is `MWRS/MWRS/`.
-Each has `database/<name>.sql` holding the schema and seed rows.
+(`vb.net-x/Project/Project/*.vb`), except MWRS, which is just
+`vb.net-water-refilling-station/MWRS/`. Pharmacy carries two stale `.vbproj`
+files beside the real one (`BACKUP SYSTEM`, `PharmaInventory`); build
+`PharmacyInventory.vbproj`. Each repo has `database/<name>.sql` with the
+schema and seed rows.
 
 ## Hard rules
 
@@ -108,6 +112,102 @@ one exists.
 Control names are prefixed by type: `btn` `lbl` `txt` `cmb` `lv` `pnl` `pic`
 `dtp`, plus `ico` for an icon label and `lock` for the padlock badge over a
 button whose action is not available yet.
+
+## MWRS is the reference architecture
+
+The water refilling station app went furthest, and the others are best read as
+earlier drafts of it. When a new feature needs somewhere to live, copy how
+MWRS does it rather than inventing a shape.
+
+### Business rules live outside the forms
+
+`OrderLogic.vb` is a module of about 500 lines holding every operation that
+touches more than one table: creating, editing, cancelling and deleting an
+order, taking payments, moving stock, assigning deliveries. No form knows how
+any of that works. A section form validates its inputs, calls one function, and
+reports the result:
+
+```vb
+If cmbcustomer.SelectedIndex = -1 Then
+    MsgBox("Please select a customer.", MsgBoxStyle.Information, "Validation Error")
+    Exit Sub
+End If
+...
+Dim ids As Integer() = CreateOrder(CInt(cmbcustomer.SelectedValue), cmbordertype.Text, ReadCart(lvorderitems))
+Toast.Notify("Order #" & ids(0) & " and sale #" & ids(1) & " saved.")
+```
+
+Three habits make that work, and all three are worth keeping:
+
+- **One transaction per operation.** Every public function in `OrderLogic`
+  opens with `BeginTransaction()` and ends `CommitTransaction()` inside a
+  `Try`, with `RollbackTransaction()` then `Throw` in the `Catch`.
+  Stock, the sale, the payment, the customer balance and the log entry all
+  land together or not at all. Never spread one operation across several
+  `SetQuery` calls from a button handler.
+- **Rule violations are `ApplicationException` with a message meant for the
+  person reading it** - "Order #12 is Completed and can’t be changed to
+  Cancelled." The form catches `Exception` and shows `ex.Message` as-is, so
+  the rule and its wording stay in one place.
+- **Legal moves are a function, not scattered `If`s.**
+  `AllowedNextStatuses(orderType, current)` returns the statuses an order may
+  move to; the UI fills a combo box from it and `ChangeOrderStatus` checks
+  against it again before writing. The screen cannot offer a move the data
+  layer would reject, and nothing else can sneak one past it.
+
+Read with `FOR UPDATE` when a decision depends on the row you are about to
+change, as `ChangeOrderStatus` does, so two windows cannot both act on the
+same order.
+
+### Everything the user did is recorded
+
+`Globals.vb` holds the session - `UserID`, `UserName`, `UserRole` - and
+`LogActivity(moduleName, action, recordID)` writes to `tblactivitylogs`.
+It is transaction-aware: inside a transaction it uses `Execute` so a failed
+log rolls the whole operation back, outside one it uses `SetQuery` so a
+failed log is only reported. Every operation in `OrderLogic` logs itself
+before committing. Sign-in and sign-out are recorded separately in
+`tblloginlogs`, and `LogOut()` stamps the logout time before clearing the
+session. The A8 Logs section reads both back with filters by user and date.
+
+Anything that writes should log; copy the `LogActivity` call into the same
+transaction as the write.
+
+### Dialogs carry their own data in and out
+
+Anything that is not a list is a `Dlg*` form in `Dialogs/`, grouped by the
+section it belongs to. A dialog takes its inputs as **public properties** set
+before `ShowDialog`, validates and saves itself, and signals the outcome with
+`DialogResult`:
+
+```vb
+If DlgAddProduct.ShowDialog() = DialogResult.OK Then Fill()
+```
+
+The caller refreshes only on OK. The dialog never reaches back into the form
+that opened it, which is why the same dialogs serve both the admin and the
+employee copies of a section.
+
+### Sections are numbered and duplicated by role
+
+`Dashboard/Admin/Sections-A/A1 Home.vb` through `A9 Report.vb`, and
+`Dashboard/Employee/Sections-E/E1 Home.vb` through `E6 Customers.vb`. The
+number is the order it appears in the sidebar, so the folder reads in the same
+order as the screen. The employee set is the admin set minus what employees
+may not touch: users, logs and reports simply have no E form. Sign-in reads
+the role and opens the matching dashboard, so a permission is enforced by the
+section not existing rather than by a check inside it.
+
+The duplication is the cost of that approach. The shared logic lives in
+`OrderLogic` and the `Dlg*` forms, so an A and E pair differ only in layout.
+
+### Reports
+
+Crystal Reports: an `.rpt` per report under `ReportDocument/`, its generated
+`RPT*.vb` class beside it, shown in a `CrystalReportViewer` on the A9 Report
+section with a `DlgReportFilter` for the date range. This is the only part
+that needs the Crystal runtime installed, and the only part the other five
+repos have no equivalent of.
 
 ## How the designing works
 
@@ -213,3 +313,9 @@ cards stay light. The system colours these forms shipped with do not pass:
 PeopleSphere (employee management) runs on page `#FAF4E4`, ink `#1B031D`,
 white cards with a thin ink outline, muted text `#6D586F`, dimmed sidebar text
 `#A99BAB`, and four card pastels `#F6D868` `#F5B8DA` `#99AC65` `#B7CBEE`.
+
+MWRS is the opposite arrangement and just as consistent: white surfaces,
+`MidnightBlue` text, `RoyalBlue` for anything active or clickable, and
+`#EDF3FE` as the tint behind the open sidebar item. Segoe UI at 10.2 for body
+text, 12 for headings, 13.8 and up for figures. Keep to that set rather than
+reaching for a new colour; `Red` is there for destructive actions only.
