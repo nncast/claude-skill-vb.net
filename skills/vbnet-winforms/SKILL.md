@@ -119,6 +119,54 @@ The water refilling station app went furthest, and the others are best read as
 earlier drafts of it. When a new feature needs somewhere to live, copy how
 MWRS does it rather than inventing a shape.
 
+### What the numbers say
+
+Counted across the six repos in December 2026, non-designer code only:
+
+| | MWRS | employee | pharmacy | billing | clinic | crud |
+|---|---|---|---|---|---|---|
+| lines of code | 8245 | 3022 | 2838 | 2092 | 1490 | 1711 |
+| forms | 54 | 23 | 18 | 13 | 10 | 10 |
+| business-logic modules | 1 | 0 | 0 | 0 | 0 | 0 |
+| dialog forms (`Dlg*`) | 27 | 0 | 0 | 0 | 0 | 0 |
+| `BeginTransaction` calls | 18 | 5 | 11 | 8 | 5 | 3 |
+| `Catch` blocks | 79 | 9 | 13 | 9 | 8 | 5 |
+| `Throw New` guards | 26 | 0 | 4 | 0 | 0 | 1 |
+| activity-log writes | 38 | 0 | 0 | 0 | 0 | 0 |
+| reporting layer | Crystal | none | none | none | none | none |
+
+MWRS is roughly three times the size of the next repo, but the gap that
+matters is not size. It is the four columns the others are empty in:
+a logic module, dialog forms, raised guards, and an audit trail. Those are
+the things to carry across when touching any of the other five.
+
+### Carry these across
+
+1. **Give multi-table work its own module.** The other five put every
+   `INSERT` beside the button that triggered it, so the same rule is written
+   two or three times and the copies drift. One module function per operation,
+   called from the form, is the single change that improves the others most.
+2. **Raise, do not `MsgBox`, inside the rules.** MWRS throws
+   `ApplicationException` with a message a user can read, and the form catches
+   it and shows it. The logic stays testable and unaware of Windows Forms; the
+   other five cannot be called from anywhere but their own button.
+3. **One transaction per operation.** All six do wrap multi-statement work in
+   `BeginTransaction` ... `CommitTransaction` with a `RollbackTransaction` in
+   the `Catch` - pharmacy's `DeliveryForm` is a good example - so this is the
+   one habit the others already have. Keep it. The difference is only that in
+   MWRS the transaction sits in the logic module, where it can be reused,
+   rather than inside a button handler.
+4. **Log what changed.** MWRS writes 38 activity rows and has a Logs section to
+   read them. None of the others can answer who changed a record.
+5. **Use a dialog, not a second panel.** 27 `Dlg*` forms, each taking its input
+   through properties and answering with `DialogResult`. The others edit in
+   place inside the grid, which is why their forms are long.
+6. **Watch for stray files.** employee-management carries an empty
+   `Admin/Conn.vb` holding nothing but `Module Conn` / `End Module`, and
+   pharmacy has two `.vbproj` files beside the real one. None of them are in
+   the build. Check `.vbproj` for what is actually compiled before assuming a
+   file matters.
+
 ### Business rules live outside the forms
 
 `OrderLogic.vb` is a module of about 500 lines holding every operation that
@@ -302,6 +350,18 @@ If a run hangs, read the blocking dialog's text with UI Automation rather than
 guessing at it.
 
 ## Look
+
+Both apps have been measured against WCAG 2.1 AA and every text and control
+pair passes. Keep it that way: check a new colour before using it, 4.5:1
+against its background for normal text and 3:1 for a control boundary or a
+state indicator. Card edges and other decoration are exempt.
+
+A few results worth not re-deriving. `Color.Red` with white text is 4.00:1 and
+fails; `Firebrick` is 6.68:1 and still reads as destructive. `DodgerBlue` with
+white text is 3.24:1 and fails; `RoyalBlue` is 4.85:1. `DarkGray` as an outline
+is 2.35:1 and fails; `Gray` is 3.95:1. `SystemColors.ControlDarkDark` is
+3.60:1 on cream and fails, which is why no designer in these repos uses it any
+more. Against white, `MidnightBlue` is 14.85:1 and `#414A6D` is 8.66:1.
 
 Each app has its own palette, taken from the reference its author worked from.
 Whatever the palette, the same rules apply: no pure black, every text and
