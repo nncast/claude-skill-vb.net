@@ -1,23 +1,53 @@
-<h1 align="center">claude-skill-vb.net</h1>
+<h1 align="center">sash</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/VB.NET-Windows_Forms-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt="VB.NET">
   <img src="https://img.shields.io/badge/status-maintained-1A7F37?style=flat-square" alt="status">
-  <img src="https://img.shields.io/badge/Claude_Code-skills-D97757?style=flat-square&logo=anthropic&logoColor=white" alt="Claude Code">
+  <img src="https://img.shields.io/badge/agents-6-512BD4?style=flat-square" alt="agents">
   <img src="https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square" alt="license">
 </p>
 
-A skill for [Claude Code](https://claude.com/claude-code) covering my six
+House rules for my six
 [`vb.net-*`](https://github.com/nncast?tab=repositories&q=vb.net) Windows Forms
-apps. They share a data-access module, a form layout and a set of habits, and
-MWRS sets the architecture the others are drafts of. Written down once here so
-the same ground is not re-derived in every session.
+apps, written for whichever coding agent is in front of them. They share a
+data-access module, a form layout and a set of habits, and MWRS sets the
+architecture the others are drafts of. Written down once here so the same
+ground is not re-derived in every session.
 
-A skill is a folder with a `SKILL.md` inside it. The frontmatter says what the
-skill is for, and Claude Code loads the body when the work matches.
+A sash is the frame that holds a window's panes, which is about the size of
+what this covers: not the app, the frame it is built in.
+
+One file is the source: [`skills/vbnet-winforms/SKILL.md`](skills/vbnet-winforms/SKILL.md).
+Every agent file in the table below is generated from it, so there is one
+place to edit and no copy that quietly falls behind.
 
 The repository also carries a few slash commands for the jobs in these repos
 that have an order you have to get right.
+
+## Agents
+
+| Agent | File it reads | Installed by |
+|---|---|---|
+| Claude Code | `skills/vbnet-winforms/SKILL.md` | a junction into `~/.claude/skills` |
+| Codex, Jules, Zed, and anything else that reads the standard | `AGENTS.md` | committed at the repo root |
+| Cursor | `.cursor/rules/sash.mdc` | attaches on `*.vb`, `*.vbproj`, `*.Designer.vb` |
+| GitHub Copilot | `.github/copilot-instructions.md` | picked up automatically |
+| Windsurf | `.windsurf/rules/sash.md` | picked up automatically |
+| Cline | `.clinerules/sash.md` | picked up automatically |
+
+Copy the file your agent reads into the repository you are working in, or
+clone this one beside it. Claude Code is the exception: it takes the skill
+folder, because a skill carries its own frontmatter and loads only when the
+work matches, rather than sitting in the context of every request.
+
+After editing `SKILL.md`, regenerate the rest:
+
+```
+node tools/build-adapters.js
+```
+
+Each generated file opens with a banner saying so. Edit the source, never a
+generated copy, or the next run overwrites it.
 
 ## Skills
 
@@ -119,7 +149,7 @@ description shown in the picker and the argument hint; the body is the prompt
 Claude Code runs, with `$ARGUMENTS`, `$1` and `$2` filled in from what you
 type after the command.
 
-## Using them
+## Using them with Claude Code
 
 Clone the repository and point your personal skills folder at it, so the
 skills load in every project without being committed to any of them.
@@ -127,14 +157,14 @@ skills load in every project without being committed to any of them.
 Windows:
 
 ```
-git clone https://github.com/nncast/claude-skill-vb.net.git
+git clone https://github.com/nncast/sash.git
 mklink /J "%USERPROFILE%\.claude\skills\vbnet-winforms" "<clone>\skills\vbnet-winforms"
 ```
 
 macOS and Linux:
 
 ```
-git clone https://github.com/nncast/claude-skill-vb.net.git
+git clone https://github.com/nncast/sash.git
 ln -s <clone>/skills/vbnet-winforms ~/.claude/skills/vbnet-winforms
 ```
 
