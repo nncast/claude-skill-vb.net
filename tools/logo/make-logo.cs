@@ -12,8 +12,8 @@ using System.Text;
 static class Final {
     const double W = 13;
     static readonly string[] PATHS = {
-        "M 10 26 L 30 26 C 40 26 44 38 50 50 C 56 62 60 74 70 74 L 90 74",
-        "M 10 74 L 30 74 C 40 74 44 62 50 50 C 56 38 60 26 70 26 L 90 26",
+        "M 60 26 L 30 26 C 18 26 18 50 30 50 L 44 50",
+        "M 30 50 L 44 50 C 56 50 56 74 44 74 L 14 74",
     };
 
     static GraphicsPath Parse(string d, float scale, float dx, float dy) {
@@ -36,6 +36,15 @@ static class Final {
     }
 
     // inset: how much of the square the mark leaves as margin, 0..1.
+    static RectangleF MarkBounds() {
+        var all = new GraphicsPath();
+        using (var pen = new Pen(Color.Black, (float)W)) {
+            pen.LineJoin = LineJoin.Round; pen.StartCap = pen.EndCap = LineCap.Flat;
+            foreach (var d in PATHS) { var p = Parse(d, 1, 0, 0); p.Widen(pen); all.AddPath(p, false); }
+        }
+        return all.GetBounds();
+    }
+
     static void Png(string file, int size, Color ink, Color? bg, double inset, bool roundedTile) {
         using (var bmp = new Bitmap(size, size))
         using (var g = Graphics.FromImage(bmp)) {
@@ -56,12 +65,11 @@ static class Final {
                     } else g.FillRectangle(b, 0, 0, size, size);
                 }
             }
-            // The mark spans x 10..90 and y 26..74 in its own 100 grid, so it
-            // is centred on the square by hand rather than by its grid.
+            RectangleF mb = MarkBounds();
             float inner = (float)(size * (1 - inset));
-            float scale = inner / 80f;                 // 80 wide, edge to edge
-            float dx = (size - inner) / 2f - 10 * scale;
-            float dy = size / 2f - 50 * scale;
+            float scale = inner / Math.Max(mb.Width, mb.Height);
+            float dx = (size - mb.Width * scale) / 2f - mb.Left * scale;
+            float dy = (size - mb.Height * scale) / 2f - mb.Top * scale;
             using (var pen = new Pen(ink, (float)(W * scale))) {
                 pen.LineJoin = LineJoin.Round;
                 pen.StartCap = pen.EndCap = LineCap.Flat;
@@ -75,7 +83,10 @@ static class Final {
 
     static void Svg(string file, string ink) {
         var sb = new StringBuilder();
-        sb.AppendLine("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"4 20 92 60\" width=\"460\" height=\"300\" role=\"img\" aria-label=\"sash\">");
+        RectangleF b = MarkBounds();
+        sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"{0} {1} {2} {3}\" width=\"{4}\" height=\"{5}\" role=\"img\" aria-label=\"sash\">",
+            Fm(b.Left), Fm(b.Top), Fm(b.Width), Fm(b.Height), (int)(b.Width * 6), (int)(b.Height * 6)));
         sb.AppendLine("  <title>sash</title>");
         foreach (var d in PATHS)
             sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
@@ -84,6 +95,8 @@ static class Final {
         File.WriteAllText(file, sb.ToString());
         Console.WriteLine("  " + Path.GetFileName(file));
     }
+
+    static string Fm(float v) { return v.ToString("0.##", CultureInfo.InvariantCulture); }
 
     static void Main(string[] args) {
         string o = args.Length > 0 ? args[0] : ".";
@@ -95,6 +108,6 @@ static class Final {
         Png(Path.Combine(o, "logo.png"), 1200, ink, null, 0.10, false);
         Png(Path.Combine(o, "logo-dark.png"), 1200, Color.White, null, 0.10, false);
         // The icon tile: white on charcoal, so it holds on any taskbar.
-        Png(Path.Combine(o, "icon-1024.png"), 1024, Color.White, ink, 0.30, true);
+        Png(Path.Combine(o, "icon-1024.png"), 1024, Color.White, ink, 0.26, true);
     }
 }
