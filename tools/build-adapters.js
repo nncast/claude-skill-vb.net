@@ -8,7 +8,11 @@ const fs = require('fs');
 const path = require('path');
 
 const SOURCE = 'skills/vbnet-winforms/SKILL.md';
-const BANNER = '<!-- Generated from ' + SOURCE + ' by tools/build-adapters.js. Do not edit. -->';
+// Stamped into every copy, so one pasted into another repository can be
+// checked against a release instead of being silently stale.
+const VERSION = fs.readFileSync('VERSION', 'utf8').trim();
+const BANNER = '<!-- Generated from ' + SOURCE + ' by tools/build-adapters.js at v' + VERSION +
+               '. Do not edit; edit the source and run the generator. -->';
 
 // Read as LF: the repo's markdown is CRLF and the frontmatter match needs \n.
 const raw = fs.readFileSync(SOURCE, 'utf8').replace(/\r\n/g, '\n');
@@ -46,6 +50,7 @@ const outputs = [
 
 for (const o of outputs) {
   fs.mkdirSync(path.dirname(o.file), { recursive: true });
-  fs.writeFileSync(o.file, o.head + BANNER + '\n\n' + body);
+  const text = (o.head + BANNER + '\n\n' + body).replace(/\n/g, '\r\n');
+  fs.writeFileSync(o.file, text);
   console.log('wrote ' + o.file);
 }
