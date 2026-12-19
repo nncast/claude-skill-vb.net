@@ -22,33 +22,6 @@ skill is for, and Claude Code loads the body when the work matches.
 |---|---|
 | [`vbnet-winforms`](skills/vbnet-winforms/SKILL.md) | The architecture MWRS sets the pattern for (business rules in their own module, one transaction per operation, activity logging, dialogs that pass data by property and answer with `DialogResult`), the `Conn` data-access module all six share, the section-form conventions, editing `.Designer.vb` as text, PowerPacks shapes and anchoring, building and screenshotting a form, and the rule about never running against a real database. |
 
-## What the conventions look like
-
-All four shots are from one of the six apps running against a throwaway
-database, and they are here as samples of what the skill describes rather
-than as documentation of that app.
-
-A section form: the list, a search box, and New, Update and Delete. No input
-panel, because adding and editing happen in a dialog.
-
-![A section form: a list of employees with a search box and three buttons](assets/section-list.png)
-
-The dialog that New, Update and a double-click on a row all open. One dialog
-per record type, holding a `RecordID` property where 0 means a new record, so
-the header reads "New" or "Edit" and the id sits at the right.
-
-![A wide edit dialog with a dark header band and Cancel and Save in the footer](assets/dialog-wide.png)
-
-The same shape at the other end of the scale, for a record with two fields.
-
-![A small edit dialog with two fields](assets/dialog-small.png)
-
-A dialog whose footer is not Save and Cancel: approving a leave request is
-two different outcomes, so it carries three buttons and the field the
-decision is made on stays editable while the text behind it does not.
-
-![A review dialog with Cancel, Reject and Approve](assets/dialog-review.png)
-
 ## Using them
 
 Clone the repository and point your personal skills folder at it, so the
