@@ -307,6 +307,30 @@ reflection: load the exe, read `AppIcon.Current`, call `Hook`, show a bare
    which is the one the solution builds. None of them are in the build. Check `.vbproj` for what is actually compiled before assuming a
    file matters.
 
+### Measured against an outside layered app
+
+`cbrunomelo/TaskManager` (public, VB.NET Windows Forms, net48) is the same
+kind of app built the other way round, and it is worth knowing as the
+alternative rather than as a model:
+
+- **UI:** three forms and four control types in all, counted from the
+  designers: Label, Button, TextBox and one `DataGridView`. No ListView, no
+  Panel, no PowerPacks, no board. The grid is bound
+  (`dgvTask.DataSource = result.Data`) and the key columns hidden afterwards.
+  Status is an enum shown as text in a cell.
+- **Code:** Repository and Service layers behind interfaces, DTOs with
+  FluentValidation validators, Entity Framework 6 over SQLite, and a
+  `ResultViewModel` carrying success plus messages instead of throwing.
+
+The layers buy testability without a database and validation declared in one
+place. They cost roughly four files per entity and a NuGet graph. For apps
+this size the house `XLogic` module reaches the same place with less: guards
+first, one transaction, `ApplicationException` with a message written for the
+reader. Keep the module. The two ideas worth taking are **binding a readout
+grid rather than filling it row by row**, and **returning a result object
+where failure is ordinary** rather than raising for something the user does
+every day.
+
 ### Business rules live outside the forms
 
 `OrderLogic.vb` is a module of about 500 lines holding every operation that
@@ -482,6 +506,35 @@ ListView into something it is not.
 - **Colour is never the only signal.** A status shown as a coloured card or a
   coloured row still carries its word, and the pair still has to clear WCAG AA
   on the background it sits on.
+
+### Boards and cards, when a list is the wrong shape
+
+A list is right when the rows are alike and the user scans one column to find
+one row. A board is right when a single field **is** the question being asked.
+Across these six that happens exactly once, for a to-do app's status: Pending,
+In progress, Done, Late. Nothing in billing, payroll, stock or appointments
+works that way, which is why every existing section is a list and should stay
+one. Do not reach for cards because they look nicer.
+
+Built here, a board is:
+
+- one `FlowLayoutPanel` per status column, `AutoScroll` on, `WrapContents`
+  off, `FlowDirection = TopDown`
+- one `UserControl` per card, fixed width, height left to `AutoSize`
+- `DoDragDrop` from the card's `MouseMove` once the pointer has moved past a
+  few pixels, or every click becomes a drag; `AllowDrop` on the target panel,
+  and the drop handler calls the **same logic function the Update dialog
+  calls**, so the guards and the trail line are not bypassed
+- the panel subclassed for no reason other than turning `DoubleBuffered` on,
+  since it is protected and a scrolling board flickers without it
+
+What a board costs: scrolling crawls past a few hundred cards, there is no
+sorting or filtering, and nothing lines up to compare across. So ship a board
+**and** a list over the same data with a toggle, never a board alone. The list
+is where bulk work happens; the board is where the day is read.
+
+A card carries its status in words as well as colour, and that pair clears
+WCAG AA against the card's own background, not the form's.
 
 ## How the designing works
 
