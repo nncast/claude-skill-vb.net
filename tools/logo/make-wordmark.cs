@@ -1,6 +1,11 @@
-// The wordmark: the banded s, then "ash" set beside it, so the mark is the
-// first letter rather than an ornament in front of the word.
+// The wordmark, drawn rather than set: every letter is the same 13-unit band
+// as the mark, so the lockup owes nothing to an installed font and there is
+// no question about whose outlines these are.
+//
+// One grid for all four letters. Centre lines: x-height top at y 26, baseline
+// at y 74, so with a 13 band the outer letter runs 19.5 to 80.5.
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -8,12 +13,39 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-static class Word {
-    const double BAND = 13;
-    static readonly string[] MARK = {
-        "M 60 26 L 30 26 C 18 26 18 50 30 50 L 44 50",
-        "M 30 50 L 44 50 C 56 50 56 74 44 74 L 14 74",
-    };
+static class Band {
+    const float W = 13;
+
+    // Each letter's strokes, drawn from its own x origin.
+    static string[] S() {
+        return new[] {
+            "M 60 26 L 30 26 C 18 26 18 50 30 50 L 44 50",
+            "M 30 50 L 44 50 C 56 50 56 74 44 74 L 14 74",
+        };
+    }
+    // A circle with a stem down its right edge: the roundest letter, so it
+    // carries the x-height the others are measured against.
+    static string[] A() {
+        const float cx = 24, cy = 50, r = 24, k = r * 0.5523f;
+        return new[] {
+            string.Format(CultureInfo.InvariantCulture,
+                "M {0} {1} C {2} {3} {4} {5} {6} {7} C {8} {9} {10} {11} {12} {13} " +
+                "C {14} {15} {16} {17} {18} {19} C {20} {21} {22} {23} {24} {25}",
+                cx + r, cy,  cx + r, cy + k,  cx + k, cy + r,  cx, cy + r,
+                             cx - k, cy + r,  cx - r, cy + k,  cx - r, cy,
+                             cx - r, cy - k,  cx - k, cy - r,  cx, cy - r,
+                             cx + k, cy - r,  cx + r, cy - k,  cx + r, cy),
+            "M 48 26 L 48 74",
+        };
+    }
+    // A stem with a shoulder arching off it. The control points put the top
+    // of the arch on the x-height line rather than near it.
+    static string[] H() {
+        return new[] {
+            "M 0 6.5 L 0 74",
+            "M 0 46 C 0 19.33 34 19.33 34 46 L 34 74",
+        };
+    }
 
     static GraphicsPath Parse(string d, float s, float dx, float dy) {
         var p = new GraphicsPath();
@@ -32,110 +64,83 @@ static class Word {
         return p;
     }
 
-    // The outline of the mark as drawn, band width included.
-    static RectangleF MarkBounds() {
+    static RectangleF Bounds(IEnumerable<string> ds) {
         var all = new GraphicsPath();
-        using (var pen = new Pen(Color.Black, (float)BAND)) {
+        using (var pen = new Pen(Color.Black, W)) {
             pen.LineJoin = LineJoin.Round; pen.StartCap = pen.EndCap = LineCap.Flat;
-            foreach (var d in MARK) {
-                var p = Parse(d, 1, 0, 0);
-                p.Widen(pen);
-                all.AddPath(p, false);
-            }
+            foreach (var d in ds) { var p = Parse(d, 1, 0, 0); p.Widen(pen); all.AddPath(p, false); }
         }
         return all.GetBounds();
     }
-
-    static GraphicsPath Text(string s, float em) {
-        var p = new GraphicsPath();
-        p.AddString(s, new FontFamily("Segoe UI"), (int)FontStyle.Bold, em,
-                    new PointF(0, 0), StringFormat.GenericTypographic);
-        return p;
-    }
-
-    // Emits a GraphicsPath as SVG path data.
-    static string ToData(GraphicsPath path, float dx, float dy) {
-        if (path.PointCount == 0) return "";
-        var pts = path.PathPoints; var ty = path.PathTypes;
-        var sb = new StringBuilder();
-        for (int i = 0; i < pts.Length; ) {
-            byte kind = (byte)(ty[i] & 0x07);
-            if (kind == 0) { sb.Append("M " + F(pts[i].X + dx) + " " + F(pts[i].Y + dy) + " "); CloseIf(sb, ty[i]); i++; }
-            else if (kind == 1) { sb.Append("L " + F(pts[i].X + dx) + " " + F(pts[i].Y + dy) + " "); CloseIf(sb, ty[i]); i++; }
-            else { // cubic, three points at a time
-                sb.Append("C " + F(pts[i].X + dx) + " " + F(pts[i].Y + dy) + " "
-                               + F(pts[i + 1].X + dx) + " " + F(pts[i + 1].Y + dy) + " "
-                               + F(pts[i + 2].X + dx) + " " + F(pts[i + 2].Y + dy) + " ");
-                CloseIf(sb, ty[i + 2]); i += 3;
-            }
-        }
-        return sb.ToString().Trim();
-    }
-    static void CloseIf(StringBuilder sb, byte t) { if ((t & 0x80) != 0) sb.Append("Z "); }
-    static string F(float v) { return v.ToString("0.##", CultureInfo.InvariantCulture); }
 
     static void Main(string[] args) {
         string o = args.Length > 0 ? args[0] : ".";
         Directory.CreateDirectory(o);
 
-        float em = 200;
-        var ash = Text("ash", em);
-        var a = Text("a", em);
-        RectangleF ab = a.GetBounds();              // the x-height, measured not guessed
-        RectangleF wb = ash.GetBounds();
+        var letters = new List<string[]> { S(), A(), S(), H() };
+        const float track = 13;                 // space between letters
+        const float pad = 6;
 
-        RectangleF mb = MarkBounds();
-        float scale = ab.Height / mb.Height;        // mark as tall as a lowercase a
-        float bandPx = (float)BAND * scale;
-        float markW = mb.Width * scale, markH = ab.Height;
-        float gap = markH * 0.08f;                  // a letter space, not a word space
+        // Place each letter by its own drawn edges, so the spacing is even
+        // whatever shape the letter is.
+        var placed = new List<string>();
+        float pen_ = pad, top = float.MaxValue, bottom = float.MinValue;
+        foreach (var letter in letters) {
+            RectangleF b = Bounds(letter);
+            float dx = pen_ - b.Left;
+            foreach (var d in letter) placed.Add(Shift(d, dx));
+            pen_ += b.Width + track;
+            top = Math.Min(top, b.Top); bottom = Math.Max(bottom, b.Bottom);
+        }
+        float width = pen_ - track + pad;
+        float height = bottom - top + pad * 2;
+        float dy = pad - top;
 
-        // Lay out with the mark's baseline on the text's baseline.
-        float padL = bandPx * 0.5f, padT = bandPx * 0.5f;
-        float textTop = wb.Top, textBottom = ab.Bottom;
-        float markTop = textBottom - markH;
-        float top = Math.Min(textTop, markTop);
-        float height = textBottom - top + padT * 2;
-        float width = markW + gap + wb.Width + padL * 2;
-
-        float markDx = padL - mb.Left * scale, markDy = (markTop - top + padT) - mb.Top * scale;
-        float textDx = padL + markW + gap - wb.Left, textDy = padT - top;
-
-        foreach (var variant in new[] { new { File = "wordmark", Ink = "#111111", C = Color.FromArgb(0x11,0x11,0x11) },
-                                        new { File = "wordmark-dark", Ink = "#FFFFFF", C = Color.White } }) {
-            // SVG
+        foreach (var v in new[] { new { F = "wordmark", Ink = "#111111", C = Color.FromArgb(0x11,0x11,0x11) },
+                                  new { F = "wordmark-dark", Ink = "#FFFFFF", C = Color.White } }) {
             var sb = new StringBuilder();
             sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
-                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {0} {1}\" width=\"{0}\" height=\"{1}\" role=\"img\" aria-label=\"sash\">", F(width), F(height)));
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {0} {1}\" width=\"{2}\" height=\"{3}\" role=\"img\" aria-label=\"sash\">",
+                N(width), N(height), (int)(width * 3), (int)(height * 3)));
             sb.AppendLine("  <title>sash</title>");
-            foreach (var d in MARK)
+            foreach (var d in placed)
                 sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
-                    "  <path d=\"{0}\" fill=\"none\" stroke=\"{1}\" stroke-width=\"{2}\" stroke-linecap=\"butt\" stroke-linejoin=\"round\" transform=\"translate({3} {4}) scale({5})\"/>",
-                    d, variant.Ink, F((float)BAND), F(markDx), F(markDy), F(scale)));
-            sb.AppendLine("  <path d=\"" + ToData(ash, textDx, textDy) + "\" fill=\"" + variant.Ink + "\"/>");
+                    "  <path d=\"{0}\" fill=\"none\" stroke=\"{1}\" stroke-width=\"{2}\" stroke-linecap=\"butt\" stroke-linejoin=\"round\" transform=\"translate(0 {3})\"/>",
+                    d, v.Ink, N(W), N(dy)));
             sb.AppendLine("</svg>");
-            File.WriteAllText(Path.Combine(o, variant.File + ".svg"), sb.ToString());
+            File.WriteAllText(Path.Combine(o, v.F + ".svg"), sb.ToString());
 
-            // PNG at 4x, transparent.
-            int W = (int)Math.Ceiling(width * 4), H = (int)Math.Ceiling(height * 4);
-            using (var bmp = new Bitmap(W, H))
+            int PW = (int)Math.Ceiling(width * 6), PH = (int)Math.Ceiling(height * 6);
+            using (var bmp = new Bitmap(PW, PH))
             using (var g = Graphics.FromImage(bmp)) {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.Clear(Color.Transparent);
-                g.ScaleTransform(4, 4);
-                using (var pen = new Pen(variant.C, bandPx)) {
+                using (var pen = new Pen(v.C, W * 6)) {
                     pen.LineJoin = LineJoin.Round; pen.StartCap = pen.EndCap = LineCap.Flat;
-                    foreach (var d in MARK)
-                        using (var p = Parse(d, scale, markDx, markDy)) g.DrawPath(pen, p);
+                    foreach (var d in placed)
+                        using (var p = Parse(d, 6, 0, dy * 6)) g.DrawPath(pen, p);
                 }
-                using (var br = new SolidBrush(variant.C)) {
-                    var t = (GraphicsPath)ash.Clone();
-                    var mx = new Matrix(); mx.Translate(textDx, textDy); t.Transform(mx);
-                    g.FillPath(br, t);
-                }
-                bmp.Save(Path.Combine(o, variant.File + ".png"), ImageFormat.Png);
+                bmp.Save(Path.Combine(o, v.F + ".png"), ImageFormat.Png);
             }
-            Console.WriteLine("  " + variant.File + ".svg / .png   " + F(width) + "x" + F(height));
+            Console.WriteLine("  " + v.F + "  " + N(width) + "x" + N(height));
         }
     }
+
+    // Shifts a path's x coordinates; every command here is absolute.
+    static string Shift(string d, float dx) {
+        var t = d.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        var sb = new StringBuilder(); int i = 0;
+        while (i < t.Length) {
+            string op = t[i++];
+            int pairs = op == "C" ? 3 : 1;
+            sb.Append(op + " ");
+            for (int k = 0; k < pairs; k++) {
+                float x = float.Parse(t[i++], CultureInfo.InvariantCulture) + dx;
+                string y = t[i++];
+                sb.Append(N(x) + " " + y + " ");
+            }
+        }
+        return sb.ToString().Trim();
+    }
+    static string N(float v) { return v.ToString("0.##", CultureInfo.InvariantCulture); }
 }

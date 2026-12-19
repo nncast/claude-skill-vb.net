@@ -1,4 +1,4 @@
-<!-- Generated from skills/vbnet-winforms/SKILL.md by tools/build-adapters.js. Do not edit. -->
+<!-- Generated from skills/vbnet-winforms/SKILL.md by tools/build-adapters.js at v1.0.1. Do not edit; edit the source and run the generator. -->
 
 # VB.NET WinForms apps
 
