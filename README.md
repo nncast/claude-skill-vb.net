@@ -16,11 +16,64 @@ the same ground is not re-derived in every session.
 A skill is a folder with a `SKILL.md` inside it. The frontmatter says what the
 skill is for, and Claude Code loads the body when the work matches.
 
+The repository also carries a few slash commands for the jobs in these repos
+that have an order you have to get right.
+
 ## Skills
 
 | Skill | What it covers |
 |---|---|
 | [`vbnet-winforms`](skills/vbnet-winforms/SKILL.md) | The architecture MWRS sets the pattern for (business rules in their own module, one transaction per operation, activity logging, dialogs that pass data by property and answer with `DialogResult`), the `Conn` data-access module all six share, the section-form conventions, editing `.Designer.vb` as text, PowerPacks shapes and anchoring, building and screenshotting a form, and the rule about never running against a real database. |
+
+## Example prompts
+
+The skill loads on its own when the work matches, so these are ordinary
+requests, not invocations. They are here to show the grain of it.
+
+```
+Add a Suppliers section to the pharmacy app, same shape as Customers.
+```
+
+```
+frmPayroll still has its input panel. Move add and edit into a dialog.
+```
+
+```
+Why is the position dropdown empty when I pick a department in DlgEmployee?
+```
+
+```
+Check every colour pair in the clinic app against WCAG AA and fix the ones
+that fail.
+```
+
+```
+The billing dashboard's sidebar icons disappear in my screenshot but look
+fine when I run it.
+```
+
+```
+I want a board of cards grouped by status instead of a list. Is that a good
+idea here, and what would it cost?
+```
+
+```
+Ship the employee management work as v0.6.0.
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/vb-build` | Builds into the scratchpad so tracked `bin/` and `obj/` stay clean, Release then Debug, and reports only what failed. |
+| `/vb-check` | Exercises the business logic against a `zz_claude_*` throwaway, with the whole never-touch-a-real-database rule spelled out, and asserts that refusals leave nothing behind. |
+| `/vb-shot` | Screenshots a form with `PrintWindow`, which is the only thing that comes out right at 125% scaling, with the host config and the sign-in-by-reflection steps included. |
+| `/vb-release` | The full ritual: typed branch, version bump in three places, `--no-ff` merge, annotated tag, a zip matching the previous release's layout, and notes under the standard headings. |
+
+Each one is a markdown file in `commands/`. The frontmatter gives the
+description shown in the picker and the argument hint; the body is the prompt
+Claude Code runs, with `$ARGUMENTS`, `$1` and `$2` filled in from what you
+type after the command.
 
 ## Using them
 
@@ -40,6 +93,17 @@ macOS and Linux:
 git clone https://github.com/nncast/claude-skill-vb.net.git
 ln -s <clone>/skills/vbnet-winforms ~/.claude/skills/vbnet-winforms
 ```
+
+The commands install the same way, into the commands folder instead:
+
+```
+mklink /J "%USERPROFILE%\.claude\commands\vbnet" "<clone>\commands"      :: Windows
+ln -s <clone>/commands ~/.claude/commands/vbnet                          # macOS, Linux
+```
+
+A subfolder namespaces them, so they appear as `/vbnet:vb-build` and the
+like. Link `commands` directly at `~/.claude/commands` instead if you would
+rather type `/vb-build`.
 
 A junction or symlink keeps the two in step: editing the skill in either place
 edits the file in the repository, so a change can be committed where it was
