@@ -143,8 +143,8 @@ the things to carry across when touching any of the other five.
 
 ### Carried across, December 2026
 
-The other five now have the first, third and fourth of these. The shape that
-worked in each, worth following for anything new:
+The other five now have all four. The shape that worked in each, worth
+following for anything new:
 
 - **A logic module per cluster of tables**, not per form:
   `EmployeeLogic`/`LeaveLogic`/`RecordsLogic` (employee-management),
@@ -176,6 +176,109 @@ worked in each, worth following for anything new:
   database built from a **sanitised** copy of the repo's `.sql` (strip whole
   `CREATE DATABASE`/`USE` statements first, or importing it wipes the real
   one). Assert that refusals leave neither a record nor a log line.
+
+### One dialog per record type, not two
+
+MWRS has a `DlgAddX` and a `DlgEditX`. The other five went with one dialog
+holding an integer `RecordID`, 0 meaning a new record, because add and edit
+share every field and every guard:
+
+```vb
+Public Class DlgX
+    ' 0 means a new x.
+    Public Property RecordID As Integer
+
+    Private Sub DlgX_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        If RecordID > 0 Then
+            Me.Text = "Edit x" : lbltitle.Text = "Edit x"
+            lblrecordid.Text = "#" & RecordID.ToString() : LoadRecord()
+        Else
+            Me.Text = "New x" : lbltitle.Text = "New x" : lblrecordid.Text = "new"
+        End If
+        firstField.Select()
+    End Sub
+```
+
+and one way in from the section form, used by all three entry points:
+
+```vb
+    ' New, Update and the list's double-click all go through the same dialog:
+    ' it takes the id -- 0 to add -- and answers with its DialogResult.
+    Private Sub OpenX(recordId As Integer)
+        Using dlg As New DlgX()
+            dlg.RecordID = recordId
+            If dlg.ShowDialog(Me) = DialogResult.OK Then
+                fill()
+                xid = Nothing
+            End If
+        End Using
+    End Sub
+```
+
+What the section form loses: `validfields`, `clearfields`, `enablebuttons`,
+`disablebuttons`, `loadform`, the `adding`/`updating` flags, `btnsave_Click`,
+`btncancel_Click`, and the padlock PictureBoxes that marked a disabled button.
+What it keeps: the list, a search box, New/Update/Delete, and a
+`SelectedIndexChanged` that records the picked id. Buttons stay enabled and
+say "Select a ... first" rather than greying out. Batch flows -- billing's
+readings, bills and payments -- stay batch flows.
+
+Dialog geometry that came out even across all five: a header band 56 px tall
+in the app's dark colour, the title label at (18, 11) and the record id at
+(W-120, 18); the card at y=56; the footer buttons at
+`footTop = 56 + cardHeight + 14`, Save at `W-137`, Cancel at `W-137-131`;
+`ClientSize = (W, footTop + 63)`. `FormBorderStyle.FixedDialog`, `MaximizeBox`
+and `MinimizeBox` off, `ShowInTaskbar` off, `StartPosition = CenterParent`,
+`AcceptButton` and `CancelButton` set.
+
+Three traps worth knowing:
+
+- Buttons anchored Bottom move when `ClientSize` shrinks, so a dialog that
+  resizes itself must set `ClientSize` **first**, then the button `Location`s,
+  with absolute values so running Load twice changes nothing.
+- `Control.Visible` on a form that was never shown is False for every child.
+  Assert on `ClientSize` instead.
+- Name a ComboBox's `DisplayMember` and `ValueMember` **before** assigning
+  `DataSource`. Binding first makes the list pick its own row and fire
+  `SelectedIndexChanged` while `SelectedValue` is still a `DataRowView`, so a
+  cascade that does `CInt(cmb.SelectedValue)` throws.
+
+### The app's own icon in every window
+
+Windows Forms gives each new window its own default icon, so
+`<ApplicationIcon>` in the vbproj dresses the taskbar and Explorer but not a
+single title bar. Setting `Me.Icon` in each designer spreads the same line
+across the project. Instead one `AppIcon.vb` module at the project root hooks
+`Application.Idle` once at startup and dresses any window not already wearing
+the icon. Idle fires inside a dialog's own message loop too, so dialogs are
+covered without the caller doing anything.
+
+```vb
+Module AppIcon
+    Private ReadOnly resourceName As String = "RootNamespace.name.ico"
+
+    Public Sub Hook()
+        If hooked Then Exit Sub
+        hooked = True
+        AddHandler Application.Idle, AddressOf DressWindows
+        DressWindows(Nothing, EventArgs.Empty)
+    End Sub
+End Module
+```
+
+Three things to wire: `<ApplicationIcon>` plus an `<EmbeddedResource>` for the
+same `.ico` in the vbproj, `AppIcon.Hook()` as the first line of the startup
+form's Load, and `AppIcon.Apply(window)` at the top of `Responsive.Hold` so a
+window is dressed before it is first painted. A dialog with
+`FormBorderStyle.FixedDialog` still shows no icon: that is what Windows does
+for dialogs, and it is correct.
+
+The `.ico` must be a real multi-size icon (256/128/64/48/32/24/16, bottom-up
+32-bit DIBs with AND masks), not a renamed PNG. Build it from the app's own
+logo, cropping the square mark out of a wordmark; where an app has no logo,
+draw one from its own palette rather than borrowing a stock glyph. Verify by
+reflection: load the exe, read `AppIcon.Current`, call `Hook`, show a bare
+`Form`, `Application.RaiseIdle`, and check the form's `Icon` is that object.
 
 ### Carry these across
 
@@ -369,9 +472,29 @@ the button too.
 
 `CopyFromScreen` misaligns at 125% display scaling from a process that is not
 DPI-aware. Use `PrintWindow(hwnd, hdc, PW_RENDERFULLCONTENT)` from a small C#
-host compiled **into the app's own output folder**, and copy the app's
-`.exe.config` next to the host: `ConfigurationManager` reads the *host's*
-config, so without that the app reports a missing connection string.
+host compiled **into the app's own output folder**, and give the host its own
+`.exe.config`: `ConfigurationManager` reads the *host's* config, so without
+one the app reports a missing connection string.
+
+**Write that config from a heredoc naming the `zz_claude_*` throwaway, never
+by copying or editing the app's own.** A `sed` over the real config once
+missed `Database=dbbilling` because the pattern was lowercase, and the check
+host wrote to the live database. Delete the app's `.exe.config` from the host
+folder, `grep -q` the throwaway name in the host's before running anything,
+and have the program refuse to start otherwise:
+
+```csharp
+string opened = Str("SELECT DATABASE()");
+if (!opened.StartsWith("zz_claude")) {
+    Console.WriteLine("  REFUSED: connected to '" + opened + "', not a throwaway.");
+    return 2;
+}
+```
+
+A validation `MsgBox` blocks the thread it is shown on, so a host that drives
+dialogs needs a background watcher that finds `#32770` windows owned by this
+process and sends them `WM_CLOSE`, counting them so a check can assert that a
+message was shown.
 
 The host also has to stand in for signing in, or a modal box blocks `Show()`:
 set the signed-in user id by reflection (`GlobalModule.loggedinadminid`,
