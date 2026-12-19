@@ -59,6 +59,10 @@ schema and seed rows.
   `HintPath`, because that assembly is not installed on this machine.
 - Drive the UI through **UI Automation invoke or a direct event raise**, never
   real mouse or keyboard input: those land on the user's actual desktop.
+- **The copyright year is the current one.** `AssemblyCopyright` in
+  `My Project/AssemblyInfo.vb` and the `Copyright (c) <year> Janelle Ann
+  Castillo` line in `LICENSE` are both seeded by the template and both go
+  stale. Check them whenever a repo is touched for a release.
 
 ## How the code works
 
@@ -565,24 +569,39 @@ append a **second** `Handles MyBase.Load` sub before the final `End Class`;
 WinForms runs both. To make another control fire an existing handler, extend
 its clause: `Handles lblleave.Click, icoleave.Click`.
 
-### Shapes and resizing
+### Responsiveness
 
-A `RectangleShape` or `LineShape` is **not a Control**: no `Anchor`, so it does
-not move or stretch. Each repo has `Responsive.vb`:
+The layouts are absolutely positioned, so nothing is responsive by default.
+Anchors set in the designer do most of the work; every repo also carries a
+`Responsive.vb` module with three helpers for what an anchor cannot do.
 
-- `Responsive.Hold(Me)` - minimum size, clamped to the screen, so a layout
-  drawn larger than this display still opens
-- `Responsive.Fill(list)` - the last ListView column takes the spare width
-- `Responsive.Follow(shape, Follows.Width Or Follows.Height Or Follows.Right Or Follows.Down)`
+- `Responsive.Hold(Me)` - sets `MinimumSize` to the size the layout was drawn
+  for, **clamped to the screen's working area**, so a window drawn for a wide
+  monitor still opens movable and closable on a small one. Call it from the
+  form's `Load`: by then the designer has applied the border style, so the
+  frame is counted in.
+- `Responsive.Fill(list)` - the last *visible* ListView column takes the width
+  the window gains, so a widened window leaves no empty band past the last
+  column. It re-measures on every `SizeChanged`, so a form that sets its own
+  column widths while loading is still accounted for, and it skips columns
+  held at zero width - the ones carrying a record's id.
+- `Responsive.Follow(shape, how)` - keeps a drawn shape in step with the panel
+  it is on. `Follows` is a flag enum: `Width`, `Height`, `Right`, `Down`,
+  `Size`.
 
-`Follow` only works if the shape's own `ShapeContainer` resizes, so check that
-container's `Anchor` first. Where a control sits inside a drawn outline, both
-must follow the same edges or the card and its contents come apart.
+Call them from a **second** `Handles MyBase.Load` sub, leaving the designer's
+own load path alone:
 
-The standard card is an outer `Panel` holding a `ShapeContainer` (the rounded
-outline) with a plain inner `Panel` on top. **Inset the inner panel past the
-corner radius** - about 14 px for `CornerRadius = 30` - or its square corners
-poke through the rounded outline.
+```vb
+' Window resizing. Holds the window to the size this layout was drawn for,
+' and keeps the drawn panels in step with the anchored ones.
+Private Sub ResponsiveLoad(sender As Object, e As EventArgs) Handles MyBase.Load
+    Responsive.Hold(Me)
+    Responsive.Fill(Me.lvorders)
+    Responsive.Follow(Me.RectangleShape2, Responsive.Follows.Height)
+    Responsive.Follow(Me.RectangleShape1, Responsive.Follows.Height)
+End Sub
+```
 
 Anchoring rules that held up across all six repos: only the main list and the
 containers on its path grow, everything else keeps its drawn size and moves;
@@ -591,6 +610,87 @@ it has no real children, has one child covering most of it, or its children
 leave slack at that edge; same-size siblings on one row take one side together
 or the row splits; anything below the main list anchors Bottom or the growing
 list covers it.
+
+### The RectangleShape error
+
+The rounded card outlines are `RectangleShape`s, and a PowerPacks `Shape` **is
+not a Control**. It has no `Anchor` and no `Dock`, it is not in `Controls`, and
+it is not in the tab order. So when the window is resized the panel and the
+list inside it stretch and the drawn outline does not: the card border stops
+halfway down the panel, or the list runs out past a border that stayed where
+it was drawn. Nothing throws and nothing is logged, and it never shows at the
+designed size - only once someone drags the window.
+
+Three things have to line up, and the first two are the ones that get missed:
+
+1. **The `ShapeContainer` must itself resize.** It *is* a real control, so give
+   it the same `Anchor` as the panel it covers - `Top, Bottom, Left` for a card
+   that grows downward - with an explicit `Location` and `Size`. A container
+   left at its drawn size never raises `SizeChanged`, so `Follow` is hooked to
+   an event that never fires and the shape never moves. The symptom is
+   identical to `Follow` not having been called at all, which is what sends
+   you looking in the wrong file.
+2. **Call `Follow` once per shape.** It captures the container's size and the
+   shape's bounds as they stood at `Load`, then re-applies the difference on
+   every `SizeChanged`. Call it twice on one shape and two handlers each apply
+   the full delta, so the shape grows at double rate and slides off the panel.
+   Keep every call in the one `ResponsiveLoad` sub and nowhere else - in
+   particular, never in a `fill()` that re-runs.
+3. **`Shape` has no single `Bounds`.** A `LineShape` carries `X1,Y1,X2,Y2`; a
+   `SimpleShape` carries `Location` and `Size`. `Responsive` reads and writes
+   through a `TryCast` to each, which is also why a shape type it does not
+   know is left alone silently instead of crashing.
+
+Where a control sits inside a drawn outline, the control's `Anchor` and the
+shape's `Follows` must name the same edges, or the card and its contents come
+apart.
+
+### Placing labels: measure, never guess
+
+Absolute layout makes three mistakes easy. All three compile, throw nothing,
+and look right in the designer - they were each caught only by taking a
+screenshot and looking at it.
+
+**A label placed at a guessed y lands on the one above it.** A 19 pt bold
+heading is taller than the 34 px it looks like, so a caption written at
+`y + 34` sat on top of it. Read the real bottom, and give a stack one gap:
+
+```vb
+' Heading, caption and the button row share one gap: each reads the bottom of
+' the row above instead of guessing how tall a font renders.
+Const gap As Integer = 10
+head.Location = New Point(248, 26)
+Me.Controls.Add(head)
+caption.Location = New Point(250, head.Bottom + gap)
+Me.Controls.Add(caption)
+Dim rowY As Integer = caption.Bottom + gap
+```
+
+An `AutoSize` label sizes itself the moment `Text` and `Font` are set, so
+`.Bottom` is readable before it is ever parented.
+
+**Two controls on one row must not share pixels.** A card title allowed
+`width - 66` and a HIGH chip starting at `width - 60` overlap by 18 px, and
+because the control added *first* paints in front, the title covered the
+chip's left edge rather than wrapping. Take the neighbour's width off the
+label's own, conditionally if the neighbour is conditional:
+
+```vb
+title.Size = New Size(width - If(t.Priority = "High", 94, 36), 40)
+```
+
+**`MaximumSize` set after the text does nothing.** An `AutoSize` label measures
+itself when `Text` is assigned; a `MaximumSize` applied afterwards never
+triggers a re-measure, so the label keeps the width of one long line and the
+parent clips it with no ellipsis - which reads as "the text is too long"
+rather than "the wrap never happened". Either set `MaximumSize` before `Text`,
+or turn `AutoSize` off and give the label a fixed `Size`: a non-AutoSize label
+wraps inside its bounds, which is what a two-line card title wants anyway.
+
+The standard card is an outer `Panel` holding a `ShapeContainer` (the rounded
+outline) with a plain inner `Panel` on top. **Inset the inner panel past the
+corner radius** - about 14 px for `CornerRadius = 30` - or its square corners
+poke through the rounded outline.
 
 ### Icons and buttons
 
@@ -647,6 +747,30 @@ typeof(Control).GetMethod("OnClick", BindingFlags.NonPublic | BindingFlags.Insta
 
 If a run hangs, read the blocking dialog's text with UI Automation rather than
 guessing at it.
+
+**Pin the captured size, or the same window comes out at two sizes.** These
+apps are DPI-unaware, so Windows decides per window whether to hand it real
+pixels or a stretched 96 dpi surface, and the decision is not stable between
+runs: one sweep gave 1256x759 for four windows and 1552x928 for the fifth,
+the next sweep swapped which ones. Do not try to fix it by pinning
+`AutoScaleMode` - that is a different mechanism and it will look like it
+worked once. Re-assert the designed client size after `Show()`, pump the
+message queue, then capture:
+
+```vb
+f.Show()
+f.Activate()
+f.ClientSize = New Size(1240, 720)
+Application.DoEvents()
+```
+
+Calling `SetProcessDPIAware()` instead makes the size steady, but then every
+font renders about 25% larger against coordinates drawn for 96 dpi, so fixed
+layouts start overlapping. Leave the process DPI-unaware, as the real apps
+are, and pin the size.
+
+Shoot at the window's **natural** size: resizing just before the capture
+catches panels mid-repaint and loses what they had drawn.
 
 ## Look
 

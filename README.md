@@ -61,6 +61,50 @@ idea here, and what would it cost?
 Ship the employee management work as v0.6.0.
 ```
 
+## What it builds from a cold start
+
+A task manager, asked for in one go with no follow-up design direction. The
+four screens below came out of a single prompt, which is the useful part: the
+conventions in the skill are what decided the dark rail, the rounded cards,
+the status colours, the hidden ids and the WCAG AA pairs, not a later round
+of corrections.
+
+```
+Build a task manager with what you know from the VB.NET WinForms skill.
+Give me several designs to choose between rather than one, all over the same
+data. Database ids are never shown in the UI. One of them should toggle
+between a list and a board of cards without being two separate screens.
+```
+
+**A, the house style.** The layout the six apps already use: dark sidebar,
+one rounded card, a ListView with the status word carrying the colour and
+Done rows greyed back. Nothing here is new to the person using it.
+
+![List design](assets/design-a-list.png)
+
+**B, a board.** Three status columns of sticky cards, each with a colour bar
+down its left edge, the due date in red and a HIGH chip when it matters. Good
+for moving work along, poor for scanning twelve fields at once.
+
+![Board design](assets/design-b-board.png)
+
+**C, a dense grid.** A bound `DataGridView` behind a filter toolbar, with the
+`Id` column hidden rather than absent, so the row still carries its key.
+Statuses are coloured in `CellFormatting`, because a bound grid builds its
+rows on the next layout pass and a loop straight after `DataSource` finds
+none.
+
+![Grid design](assets/design-c-grid.png)
+
+**D, both, with a toggle.** The two views are not two screens: the row list is
+read once per refresh and both renderings draw from that one list, so they
+cannot disagree about what is late or whose task it is. The toggle swaps which
+one is in the content panel and nothing else.
+
+![Toggle, list view](assets/design-d-list.png)
+
+![Toggle, board view](assets/design-d-board.png)
+
 ## Commands
 
 | Command | What it does |
