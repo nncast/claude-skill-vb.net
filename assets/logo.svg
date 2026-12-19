@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 20 92 60" width="460" height="300" role="img" aria-label="sash">
+  <title>sash</title>
+  <path d="M 10 26 L 30 26 C 40 26 44 38 50 50 C 56 62 60 74 70 74 L 90 74" fill="none" stroke="#111111" stroke-width="13" stroke-linecap="butt" stroke-linejoin="round"/>
+  <path d="M 10 74 L 30 74 C 40 74 44 62 50 50 C 56 38 60 26 70 26 L 90 26" fill="none" stroke="#111111" stroke-width="13" stroke-linecap="butt" stroke-linejoin="round"/>
+</svg>
