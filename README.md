@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.2-111111?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.1.0-111111?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/VB.NET-Windows_Forms-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt="VB.NET">
   <img src="https://img.shields.io/badge/status-maintained-1A7F37?style=flat-square" alt="status">
   <img src="https://img.shields.io/badge/agents-6-512BD4?style=flat-square" alt="agents">
@@ -23,9 +23,15 @@ ground is not re-derived in every session.
 A sash is the frame that holds a window's panes, which is about the size of
 what this covers: not the app, the frame it is built in.
 
-One file is the source: [`skills/vbnet-winforms/SKILL.md`](skills/vbnet-winforms/SKILL.md).
-Every agent file in the table below is generated from it, so there is one
-place to edit and no copy that quietly falls behind.
+The source is [`skills/vbnet-winforms/SKILL.md`](skills/vbnet-winforms/SKILL.md)
+and the five files in
+[`skills/vbnet-winforms/references/`](skills/vbnet-winforms/references). The
+core holds what every task needs, about 2,000 tokens of it; a reference is
+opened only when the task calls for it, so asking which database an app uses
+no longer loads the colour palettes as well. Every agent file in the table
+below is generated from all six concatenated, because nothing but Claude Code
+reads rules on demand. There is one place to edit each fact and no copy that
+quietly falls behind.
 
 The repository also carries a few slash commands for the jobs in these repos
 that have an order you have to get right.
@@ -34,7 +40,7 @@ that have an order you have to get right.
 
 | Agent | File it reads | Installed by |
 |---|---|---|
-| Claude Code | `skills/vbnet-winforms/SKILL.md` | a junction into `~/.claude/skills` |
+| Claude Code | `skills/vbnet-winforms/SKILL.md`, plus `references/` on demand | a junction into `~/.claude/skills` |
 | Codex, Jules, Zed, and anything else that reads the standard | `AGENTS.md` | committed at the repo root |
 | Cursor | `.cursor/rules/sash.mdc` | attaches on `*.vb`, `*.vbproj`, `*.Designer.vb` |
 | GitHub Copilot | `.github/copilot-instructions.md` | picked up automatically |
@@ -46,7 +52,7 @@ clone this one beside it. Claude Code is the exception: it takes the skill
 folder, because a skill carries its own frontmatter and loads only when the
 work matches, rather than sitting in the context of every request.
 
-After editing `SKILL.md`, regenerate the rest:
+After editing the core or any reference, regenerate the rest:
 
 ```
 node tools/build-adapters.js
@@ -199,7 +205,7 @@ One folder per skill under `skills/`, each with a `SKILL.md` that opens with:
 ```markdown
 ---
 name: kebab-case-name
-description: Use when ... — one sentence saying when it applies and what it covers.
+description: Use when ... One sentence saying when it applies and what it covers.
 ---
 ```
 
@@ -210,4 +216,4 @@ not a restatement of what the code already says.
 
 ## License
 
-[MIT](LICENSE) — Janelle Ann Castillo
+[MIT](LICENSE), Janelle Ann Castillo

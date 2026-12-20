@@ -1,13 +1,14 @@
-<!-- Generated from skills/vbnet-winforms/SKILL.md by tools/build-adapters.js at v1.0.2. Do not edit; edit the source and run the generator. -->
+<!-- Generated from skills/vbnet-winforms/SKILL.md by tools/build-adapters.js at v1.1.0. Do not edit; edit the source and run the generator. -->
 
 # VB.NET WinForms apps
 
 Six sibling repos, all .NET Framework 4.8.1 Windows Forms from a Visual
 Studio 2012 layout, all talking to XAMPP MariaDB through MySql.Data, and all
 built on the same handful of conventions. **MWRS (water refilling station) is
-the one that went furthest; when something needs a shape, copy MWRS.** Visual Studio is not driven from
-here: designer files are edited as text, then the result is built and
-screenshotted.
+the biggest and the furthest along; when something needs a shape, copy
+MWRS** - though the other five have since caught up on the habits that made
+it the reference. Visual Studio is not driven from here: designer files are
+edited as text, then the result is built and screenshotted.
 
 Repo -> project folder -> database:
 
@@ -25,8 +26,8 @@ Each repo nests the project one level deeper than the solution
 `vb.net-water-refilling-station/MWRS/`. Pharmacy carries three `.vbproj` files; the
 solution builds **`PharmaInventory.vbproj`**, and `PharmacyInventory.vbproj`
 and `BACKUP SYSTEM.vbproj` are the stale ones. Only PharmaInventory has the
-right `..\lib\` HintPaths; the others fail on PowerPacks and MySql.Data. Each repo has `database/<name>.sql` with the
-schema and seed rows.
+right `..\lib\` HintPaths; the others fail on PowerPacks and MySql.Data.
+Each repo has `database/<name>.sql` with the schema and seed rows.
 
 ## Hard rules
 
@@ -116,6 +117,8 @@ one exists.
 Control names are prefixed by type: `btn` `lbl` `txt` `cmb` `lv` `pnl` `pic`
 `dtp`, plus `ico` for an icon label and `lock` for the padlock badge over a
 button whose action is not available yet.
+
+Everything the references hold is inlined below, in reading order.
 
 ## MWRS is the reference architecture
 
@@ -256,44 +259,6 @@ Three traps worth knowing:
   `DataSource`. Binding first makes the list pick its own row and fire
   `SelectedIndexChanged` while `SelectedValue` is still a `DataRowView`, so a
   cascade that does `CInt(cmb.SelectedValue)` throws.
-
-### The app's own icon in every window
-
-Windows Forms gives each new window its own default icon, so
-`<ApplicationIcon>` in the vbproj dresses the taskbar and Explorer but not a
-single title bar. Setting `Me.Icon` in each designer spreads the same line
-across the project. Instead one `AppIcon.vb` module at the project root hooks
-`Application.Idle` once at startup and dresses any window not already wearing
-the icon. Idle fires inside a dialog's own message loop too, so dialogs are
-covered without the caller doing anything.
-
-```vb
-Module AppIcon
-    Private ReadOnly resourceName As String = "RootNamespace.name.ico"
-    Private hooked As Boolean
-
-    Public Sub Hook()
-        If hooked Then Exit Sub
-        hooked = True
-        AddHandler Application.Idle, AddressOf DressWindows
-        DressWindows(Nothing, EventArgs.Empty)
-    End Sub
-End Module
-```
-
-Three things to wire: `<ApplicationIcon>` plus an `<EmbeddedResource>` for the
-same `.ico` in the vbproj, `AppIcon.Hook()` as the first line of the startup
-form's Load, and `AppIcon.Apply(window)` at the top of `Responsive.Hold` so a
-window is dressed before it is first painted. A dialog with
-`FormBorderStyle.FixedDialog` still shows no icon: that is what Windows does
-for dialogs, and it is correct.
-
-The `.ico` must be a real multi-size icon (256/128/64/48/32/24/16, bottom-up
-32-bit DIBs with AND masks), not a renamed PNG. Build it from the app's own
-logo, cropping the square mark out of a wordmark; where an app has no logo,
-draw one from its own palette rather than borrowing a stock glyph. Verify by
-reflection: load the exe, read `AppIcon.Current`, call `Hook`, show a bare
-`Form`, `Application.RaiseIdle`, and check the form's `Icon` is that object.
 
 ### Stray files that are not in the build
 
@@ -697,7 +662,45 @@ employee management) drops the fill back to whatever the button sits on and
 keeps an outline, so the grey caption reads; it repaints any badge laid over
 the button too.
 
-### Checking the result
+### The app's own icon in every window
+
+Windows Forms gives each new window its own default icon, so
+`<ApplicationIcon>` in the vbproj dresses the taskbar and Explorer but not a
+single title bar. Setting `Me.Icon` in each designer spreads the same line
+across the project. Instead one `AppIcon.vb` module at the project root hooks
+`Application.Idle` once at startup and dresses any window not already wearing
+the icon. Idle fires inside a dialog's own message loop too, so dialogs are
+covered without the caller doing anything.
+
+```vb
+Module AppIcon
+    Private ReadOnly resourceName As String = "RootNamespace.name.ico"
+    Private hooked As Boolean
+
+    Public Sub Hook()
+        If hooked Then Exit Sub
+        hooked = True
+        AddHandler Application.Idle, AddressOf DressWindows
+        DressWindows(Nothing, EventArgs.Empty)
+    End Sub
+End Module
+```
+
+Three things to wire: `<ApplicationIcon>` plus an `<EmbeddedResource>` for the
+same `.ico` in the vbproj, `AppIcon.Hook()` as the first line of the startup
+form's Load, and `AppIcon.Apply(window)` at the top of `Responsive.Hold` so a
+window is dressed before it is first painted. A dialog with
+`FormBorderStyle.FixedDialog` still shows no icon: that is what Windows does
+for dialogs, and it is correct.
+
+The `.ico` must be a real multi-size icon (256/128/64/48/32/24/16, bottom-up
+32-bit DIBs with AND masks), not a renamed PNG. Build it from the app's own
+logo, cropping the square mark out of a wordmark; where an app has no logo,
+draw one from its own palette rather than borrowing a stock glyph. Verify by
+reflection: load the exe, read `AppIcon.Current`, call `Hook`, show a bare
+`Form`, `Application.RaiseIdle`, and check the form's `Icon` is that object.
+
+## Checking the result
 
 `CopyFromScreen` misaligns at 125% display scaling from a process that is not
 DPI-aware. Use `PrintWindow(hwnd, hdc, PW_RENDERFULLCONTENT)` from a small C#
