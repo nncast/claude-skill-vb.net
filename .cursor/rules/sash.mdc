@@ -3,7 +3,7 @@ description: For writing, restyling or debugging any of the VB.NET Windows Forms
 globs: **/*.vb,**/*.vbproj,**/*.Designer.vb
 alwaysApply: false
 ---
-<!-- Generated from skills/vbnet-winforms/SKILL.md by tools/build-adapters.js at v1.0.1. Do not edit; edit the source and run the generator. -->
+<!-- Generated from skills/vbnet-winforms/SKILL.md by tools/build-adapters.js at v1.0.2. Do not edit; edit the source and run the generator. -->
 
 # VB.NET WinForms apps
 
@@ -40,7 +40,9 @@ schema and seed rows.
   a database dropped here is gone: binary logging is off in XAMPP and there
   are no backups. Import the repo's `database/*.sql` into a throwaway
   `zz_claude_*` copy and point the built `.exe.config` at that instead.
-  Strip the `CREATE DATABASE` / `USE` lines and import with
+  Strip the whole `CREATE DATABASE` and `USE` **statements**, not the lines
+  they start on: one broken over two lines survives a line-wise `sed`, and
+  the import then lands on the real database. Check the stripped copy, then
   `mysql -u root zz_claude_x < dump.sql`. A rename script that only matches
   `` `quoted` `` names will miss unquoted ones and run against the real
   database. Confirm the throwaway actually has the tables before running
@@ -128,24 +130,29 @@ MWRS does it rather than inventing a shape.
 
 ### What the numbers say
 
-Counted across the six repos in December 2026, non-designer code only:
+Counted 20 December 2026. Lines are non-designer `.vb`, forms are
+`.Designer.vb` files, both excluding `obj/`, `bin/` and pharmacy's
+`BACKUP SYSTEM`; the rest are `grep -o` counts of the token itself:
 
 | | MWRS | employee | pharmacy | billing | clinic | crud |
 |---|---|---|---|---|---|---|
-| lines of code | 8245 | 3022 | 2838 | 2092 | 1490 | 1711 |
-| forms | 54 | 23 | 18 | 13 | 10 | 10 |
-| business-logic modules | 1 | 0 | 0 | 0 | 0 | 0 |
-| dialog forms (`Dlg*`) | 27 | 0 | 0 | 0 | 0 | 0 |
-| `BeginTransaction` calls | 18 | 5 | 11 | 8 | 5 | 3 |
-| `Catch` blocks | 79 | 9 | 13 | 9 | 8 | 5 |
-| `Throw New` guards | 26 | 0 | 4 | 0 | 0 | 1 |
-| activity-log writes | 38 | 0 | 0 | 0 | 0 | 0 |
+| lines of code | 8297 | 3369 | 3221 | 2329 | 1840 | 2153 |
+| forms | 48 | 26 | 25 | 17 | 10 | 14 |
+| business-logic modules | 1 | 3 | 3 | 1 | 2 | 1 |
+| dialog forms (`Dlg*`) | 27 | 7 | 8 | 5 | 2 | 5 |
+| `BeginTransaction` calls | 17 | 18 | 11 | 7 | 7 | 8 |
+| `Catch` blocks | 79 | 20 | 13 | 9 | 16 | 25 |
+| `Throw New` guards | 26 | 31 | 14 | 8 | 13 | 21 |
+| activity-log writes | 38 | 17 | 10 | 6 | 6 | 7 |
 | reporting layer | Crystal | none | none | none | none | none |
 
-MWRS is roughly three times the size of the next repo, but the gap that
-matters is not size. It is the four columns the others are empty in:
-a logic module, dialog forms, raised guards, and an audit trail. Those are
-the things to carry across when touching any of the other five.
+MWRS is still about two and a half times the size of the next repo and still
+the only one with a reporting layer, but the four habits that made it the
+reference - a logic module, dialog forms, raised guards and an audit trail -
+are now in all six, and employee-management raises more guards than MWRS
+does. **Re-count before trusting this table.** It goes stale the moment a
+repo is touched, and a stale copy of it here once claimed the other five had
+none of the four, which is the opposite of the truth.
 
 ### Carried across, December 2026
 
@@ -161,12 +168,18 @@ following for anything new:
   `RollbackTransaction` + `Throw` in the `Catch`.
 - **The form keeps only control-level checks** - a box has something in it, a
   date parses - and catches `ApplicationException` to `MsgBox` its message
-  unchanged, with a second `Catch ex As Exception` for everything else.
+  unchanged, with a second `Catch ex As Exception` for everything else. The
+  rules raise rather than `MsgBox`, so the logic never touches Windows Forms
+  and stays callable from a test host.
 - **`LogActivity(module, action, recordId)`** in the repo's globals module,
   writing `activitylog`/`tblactivitylog`. It joins the open transaction via
-  `InTransaction()` and swallows its own errors: a trail nobody can write is
-  not worth failing a save over. `EnsureActivityLogTable()` creates the table
-  on first use, so an existing database needs no script.
+  `InTransaction()`: `Execute` inside one, `SetQuery` outside it. In the five
+  it sits in a `Try`/`Catch` and swallows its own errors, a trail nobody can
+  write not being worth failing a save over. **MWRS is the exception and does
+  not**, so there a log that cannot be written rolls the whole operation back.
+  Match the repo you are in rather than assuming either.
+  `EnsureActivityLogTable()` creates the table on first use, so an existing
+  database needs no script.
 - **The actor column is never a foreign key.** employee-management stores
   `employeeid NULL`, clinic stores `actorrole` + `actorid`. Deleting someone
   must not erase the record that they were deleted; the view shows
@@ -262,6 +275,7 @@ covered without the caller doing anything.
 ```vb
 Module AppIcon
     Private ReadOnly resourceName As String = "RootNamespace.name.ico"
+    Private hooked As Boolean
 
     Public Sub Hook()
         If hooked Then Exit Sub
@@ -286,32 +300,12 @@ draw one from its own palette rather than borrowing a stock glyph. Verify by
 reflection: load the exe, read `AppIcon.Current`, call `Hook`, show a bare
 `Form`, `Application.RaiseIdle`, and check the form's `Icon` is that object.
 
-### Carry these across
+### Stray files that are not in the build
 
-1. **Give multi-table work its own module.** The other five put every
-   `INSERT` beside the button that triggered it, so the same rule is written
-   two or three times and the copies drift. One module function per operation,
-   called from the form, is the single change that improves the others most.
-2. **Raise, do not `MsgBox`, inside the rules.** MWRS throws
-   `ApplicationException` with a message a user can read, and the form catches
-   it and shows it. The logic stays testable and unaware of Windows Forms; the
-   other five cannot be called from anywhere but their own button.
-3. **One transaction per operation.** All six do wrap multi-statement work in
-   `BeginTransaction` ... `CommitTransaction` with a `RollbackTransaction` in
-   the `Catch` - pharmacy's `DeliveryForm` is a good example - so this is the
-   one habit the others already have. Keep it. The difference is only that in
-   MWRS the transaction sits in the logic module, where it can be reused,
-   rather than inside a button handler.
-4. **Log what changed.** MWRS writes 38 activity rows and has a Logs section to
-   read them. None of the others can answer who changed a record.
-5. **Use a dialog, not a second panel.** 27 `Dlg*` forms, each taking its input
-   through properties and answering with `DialogResult`. The others edit in
-   place inside the grid, which is why their forms are long.
-6. **Watch for stray files.** employee-management carries an empty
-   `Admin/Conn.vb` holding nothing but `Module Conn` / `End Module`, and
-   pharmacy has two stale `.vbproj` files beside `PharmaInventory.vbproj`,
-   which is the one the solution builds. None of them are in the build. Check `.vbproj` for what is actually compiled before assuming a
-   file matters.
+employee-management carries an empty `Admin/Conn.vb` holding nothing but
+`Module Conn` / `End Module`, and pharmacy carries its two stale `.vbproj`
+files. None of them compile into anything. Read the `.vbproj` for what is
+actually built before assuming a file matters.
 
 ### Measured against an outside layered app
 
@@ -365,8 +359,9 @@ Three habits make that work, and all three are worth keeping:
   `SetQuery` calls from a button handler.
 - **Rule violations are `ApplicationException` with a message meant for the
   person reading it** - "Order #12 is Completed and can’t be changed to
-  Cancelled." The form catches `Exception` and shows `ex.Message` as-is, so
-  the rule and its wording stay in one place.
+  Cancelled." The form catches `ApplicationException` and shows `ex.Message`
+  as-is, with a second `Catch ex As Exception` for the rest, so the rule and
+  its wording stay in one place.
 - **Legal moves are a function, not scattered `If`s.**
   `AllowedNextStatuses(orderType, current)` returns the statuses an order may
   move to; the UI fills a combo box from it and `ChangeOrderStatus` checks
@@ -380,11 +375,9 @@ same order.
 ### Everything the user did is recorded
 
 `Globals.vb` holds the session - `UserID`, `UserName`, `UserRole` - and
-`LogActivity(moduleName, action, recordID)` writes to `tblactivitylogs`.
-It is transaction-aware: inside a transaction it uses `Execute` so a failed
-log rolls the whole operation back, outside one it uses `SetQuery` so a
-failed log is only reported. Every operation in `OrderLogic` logs itself
-before committing. Sign-in and sign-out are recorded separately in
+`LogActivity(moduleName, action, recordID)` writes to `tblactivitylogs`, and
+every operation in `OrderLogic` logs itself before committing. Sign-in and
+sign-out are recorded separately in
 `tblloginlogs`, and `LogOut()` stamps the logout time before clearing the
 session. The A8 Logs section reads both back with filters by user and date.
 
