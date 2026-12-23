@@ -13,10 +13,10 @@ Public Class GalleryForm
         Text = "Sash.UI gallery"
         Icon = Icon.ExtractAssociatedIcon(GetType(GalleryForm).Assembly.Location)
         Font = New Font("Segoe UI", 10.2F)
-        ClientSize = New Size(760, 440)
+        ClientSize = New Size(996, 440)
         StartPosition = FormStartPosition.CenterScreen
 
-        Dim buttons As New SashCard() With {.Title = "Buttons", .Location = New Point(24, 24), .Size = New Size(344, 392)}
+        Dim buttons As New SashCard() With {.Title = "Buttons", .Location = New Point(24, 24), .Size = New Size(212, 392)}
         AddButton(buttons, "&Save", SashButtonVariant.Primary, 56)
         ' One icon, tinted to match each label.
         Dim plus = PlusIcon()
@@ -29,16 +29,25 @@ Public Class GalleryForm
         custom.AccentOverride = Color.Gold
         AddButton(buttons, "Unavailable", SashButtonVariant.Primary, 316).Enabled = False
 
-        Dim fields As New SashCard() With {.Title = "Fields", .Location = New Point(392, 24), .Size = New Size(344, 392)}
+        Dim fields As New SashCard() With {.Title = "Text", .Location = New Point(260, 24), .Size = New Size(344, 392)}
         fields.Controls.Add(New SashTextBox() With {.LabelText = "Product name", .Text = "5 gallon refill", .Location = New Point(16, 56), .Size = New Size(312, 84)})
-        fields.Controls.Add(New SashTextBox() With {.LabelText = "Price", .Text = "abc", .ErrorText = "Enter a number, such as 35.00", .Location = New Point(16, 148), .Size = New Size(312, 84)})
+        fields.Controls.Add(New SashTextBox() With {.LabelText = "Email", .Text = "ana@", .ErrorText = "Enter the whole address", .Location = New Point(16, 148), .Size = New Size(312, 84)})
         fields.Controls.Add(New SashTextBox() With {.LabelText = "Password", .Text = "secret", .UseSystemPasswordChar = True, .HintText = "At least 8 characters", .Location = New Point(16, 240), .Size = New Size(312, 84)})
 
         Dim toggle As New SashButton() With {.Text = "Switch theme", .Variant = SashButtonVariant.Secondary, .Location = New Point(16, 336), .Size = New Size(140, 40)}
         AddHandler toggle.Click, Sub() SwitchTheme()
         fields.Controls.Add(toggle)
 
+        Dim pickers As New SashCard() With {.Title = "Choices", .Location = New Point(628, 24), .Size = New Size(344, 392)}
+        Dim category As New SashComboBox() With {.LabelText = "Category", .Location = New Point(16, 56), .Size = New Size(312, 84)}
+        category.Items.AddRange(New Object() {"Water", "Container", "Dispenser"})
+        category.SelectedIndex = 0
+        pickers.Controls.Add(category)
+        pickers.Controls.Add(New SashNumberBox() With {.LabelText = "Price", .DecimalPlaces = 2, .ThousandsSeparator = True, .Increment = 5D, .Value = 35D, .HintText = "In pesos", .Location = New Point(16, 148), .Size = New Size(312, 84)})
+        pickers.Controls.Add(New SashDateBox() With {.LabelText = "Delivery date", .Value = New Date(2026, 12, 28), .HintText = "Type it, or press F4", .Location = New Point(16, 240), .Size = New Size(312, 84)})
+
         Controls.Add(buttons)
+        Controls.Add(pickers)
         Controls.Add(fields)
         ResumeLayout(True)
         SashTheme.Apply(SashTheme.Light(), Me)

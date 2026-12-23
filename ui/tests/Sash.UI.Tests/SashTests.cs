@@ -132,7 +132,7 @@ namespace Sash.UI.Tests
             {
                 form.Controls.Add(field);
                 form.Show(); // Off screen.
-                var eye = (Button)field.Controls[1];
+                Button eye = Eye(field);
                 Assert.IsTrue(eye.Visible);
                 Assert.IsTrue(eye.Width >= 24 && eye.Height >= 24, "target size " + eye.Size);
                 Assert.IsTrue(field.InnerTextBox.Right <= eye.Left);
@@ -154,12 +154,14 @@ namespace Sash.UI.Tests
             }
         }
 
+        private static Button Eye(SashTextBox field) { return field.Controls.OfType<Button>().Single(); }
+
         [TestMethod]
         public void Plain_field_has_no_eye()
         {
             using (var field = new SashTextBox { Text = "x" })
             {
-                Assert.AreEqual(0, field.Controls[1].Width);
+                Assert.AreEqual(0, Eye(field).Width);
                 field.PasswordVisible = true;
                 Assert.IsFalse(field.PasswordVisible);
             }
@@ -235,7 +237,7 @@ namespace Sash.UI.Tests
             {
                 Assert.IsTrue(surface.IsLoaded);
                 var host = (IDesignerHost)surface.GetService(typeof(IDesignerHost));
-                foreach (Type type in new[] { typeof(SashButton), typeof(SashCard), typeof(SashTextBox) })
+                foreach (Type type in new[] { typeof(SashButton), typeof(SashCard), typeof(SashTextBox), typeof(SashComboBox), typeof(SashNumberBox), typeof(SashDateBox) })
                 {
                     var control = (Control)host.CreateComponent(type);
                     ((Control)host.RootComponent).Controls.Add(control);
@@ -243,7 +245,7 @@ namespace Sash.UI.Tests
                     string[] saved = TypeDescriptor.GetProperties(control).Cast<PropertyDescriptor>()
                         .Where(p => p.SerializationVisibility != DesignerSerializationVisibility.Hidden && p.ShouldSerializeValue(control))
                         .Select(p => p.Name).ToArray();
-                    foreach (string name in new[] { "BackColor", "ForeColor", "FlatStyle", "FlatAppearance", "Font", "AccentOverride" })
+                    foreach (string name in new[] { "BackColor", "ForeColor", "FlatStyle", "FlatAppearance", "Font", "AccentOverride", "Value", "DataSource", "Maximum" })
                         CollectionAssert.DoesNotContain(saved, name, type.Name + " saves " + string.Join(", ", saved));
                 }
             }
