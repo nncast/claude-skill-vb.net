@@ -254,6 +254,34 @@ namespace Sash.UI.Tests
         }
 
         [TestMethod]
+        public void Combo_that_allows_typing_draws_its_text_like_the_other_fields()
+        {
+            SashComboBox combo = Show(new SashComboBox { DropDownStyle = ComboBoxStyle.DropDown, Font = new Font("Segoe UI", 12f) });
+            combo.Text = "Typed in";
+            IntPtr edit = FindWindowEx(combo.InnerComboBox.Handle, IntPtr.Zero, "Edit", null);
+            Assert.AreNotEqual(IntPtr.Zero, edit);
+
+            IntPtr font = SendMessage(edit, 0x31, IntPtr.Zero, IntPtr.Zero); // WM_GETFONT
+            Assert.AreNotEqual(IntPtr.Zero, font, "the edit window was left with the system font");
+            using (Font used = Font.FromHfont(font)) Assert.AreEqual("Segoe UI", used.Name);
+
+            foreach (SashTheme theme in new[] { SashTheme.Light(), SashTheme.Dark() })
+            {
+                SashTheme.Apply(theme, _form);
+                using (var bitmap = new Bitmap(1, 1))
+                using (Graphics g = Graphics.FromImage(bitmap))
+                {
+                    IntPtr dc = g.GetHdc();
+                    SendMessage(combo.InnerComboBox.Handle, 0x133, dc, edit); // WM_CTLCOLOREDIT
+                    int back = GetBkColor(dc), ink = GetTextColor(dc);
+                    g.ReleaseHdc(dc);
+                    Assert.AreEqual(ColorTranslator.ToWin32(combo.InnerComboBox.BackColor), back);
+                    Assert.AreEqual(ColorTranslator.ToWin32(combo.InnerComboBox.ForeColor), ink);
+                }
+            }
+        }
+
+        [TestMethod]
         public void Combo_selects_and_reports()
         {
             SashComboBox combo = Show(new SashComboBox());
@@ -317,6 +345,15 @@ namespace Sash.UI.Tests
             Assert.AreEqual(row * 3 + 2, combo.InnerComboBox.DropDownHeight, "every row shows, every time");
             combo.InnerComboBox.DroppedDown = false;
         }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string title);
+
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+        private static extern int GetBkColor(IntPtr dc);
+
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+        private static extern int GetTextColor(IntPtr dc);
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
