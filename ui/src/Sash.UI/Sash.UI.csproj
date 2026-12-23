@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0-windows</TargetFrameworks>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>7.3</LangVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <RootNamespace>Sash.UI</RootNamespace>
+    <AssemblyName>Sash.UI</AssemblyName>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>Sash.UI</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Janelle Ann Castillo</Authors>
+    <Copyright>Copyright (c) 2026 Janelle Ann Castillo</Copyright>
+    <Description>Themed WinForms controls whose default colours meet WCAG 2.1 AA contrast. For .NET Framework 4.8 and .NET 8, from C# or VB.NET.</Description>
+    <PackageTags>winforms;controls;ui;accessibility;wcag;vbnet;csharp</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/nncast/sash</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sash.UI.Tests" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>
