@@ -26,7 +26,11 @@ namespace Sash.UI.Controls
         private SashComboBox(ThemedCombo box) : base(box)
         {
             _box = box;
-            _box.SelectedIndexChanged += (s, e) => SelectedIndexChanged?.Invoke(this, e);
+            _box.SelectedIndexChanged += (s, e) =>
+            {
+                ClearRefusal(); // Picking from the list does not raise TextChanged.
+                SelectedIndexChanged?.Invoke(this, e);
+            };
             _box.SelectedValueChanged += (s, e) => SelectedValueChanged?.Invoke(this, e);
             _box.SelectionChangeCommitted += (s, e) => SelectionChangeCommitted?.Invoke(this, e);
             Arrange();

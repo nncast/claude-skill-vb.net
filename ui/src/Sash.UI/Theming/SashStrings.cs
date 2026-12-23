@@ -6,6 +6,8 @@ namespace Sash.UI.Theming
     /// </summary>
     public static class SashStrings
     {
+        /// <summary>Shown under an empty field by SashField.AllFilled.</summary>
+        public static string Required { get; set; } = "This is required";
         /// <summary>Names the eye button while the password is hidden.</summary>
         public static string ShowPassword { get; set; } = "Show password";
         /// <summary>Names the eye button while the password is showing.</summary>

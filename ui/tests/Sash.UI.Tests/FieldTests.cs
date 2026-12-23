@@ -70,6 +70,168 @@ namespace Sash.UI.Tests
         }
 
         [TestMethod]
+        public void Several_lines_keep_the_height_they_are_given()
+        {
+            foreach (bool heightFirst in new[] { true, false })
+            {
+                var field = new SashTextBox { LabelText = "Address" };
+                int oneLine = field.Height;
+                if (heightFirst) field.Size = new Size(300, 180);
+                Assert.AreEqual(oneLine, field.Height);
+                field.Multiline = true;
+                if (!heightFirst) field.Size = new Size(300, 180);
+                Show(field);
+                Assert.AreEqual(new Size(300, 180), field.Size, "height first: " + heightFirst);
+                Assert.IsTrue(field.InnerTextBox.Height > 90 && field.InnerTextBox.Bottom < field.Height, field.InnerTextBox.Bounds.ToString());
+
+                field.Text = "Purok 1\r\nBrgy. San Isidro";
+                Assert.AreEqual(2, field.InnerTextBox.Lines.Length);
+                field.Font = new Font(field.Font.FontFamily, 14);
+                field.Width = 260;
+                Assert.AreEqual(new Size(260, 180), field.Size, "a new font keeps the height");
+                field.Height = 10;
+                Assert.IsTrue(field.Height >= oneLine, "never less than one line");
+                field.Height = 180;
+                field.Multiline = false;
+                Assert.IsTrue(field.Height < 120, "back to one line: " + field.Height);
+                field.Multiline = true;
+                Assert.AreEqual(180, field.Height);
+            }
+        }
+
+        [TestMethod]
+        public void Several_lines_grow_with_the_form()
+        {
+            var field = new SashTextBox { Multiline = true, Size = new Size(200, 150) };
+            var single = new SashTextBox { Size = new Size(200, 76) };
+            int oneLine = single.Height;
+            Show(single);
+            Show(field);
+            _form.Scale(new SizeF(1.5f, 1.5f));
+            Assert.AreEqual(new Size(300, 225), field.Size, "scaled");
+            Assert.AreEqual(oneLine, single.Height, "one line follows the font, not the scale");
+            field.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
+            _form.Height += 40;
+            Assert.AreEqual(265, field.Height, "anchored");
+        }
+
+        [TestMethod]
+        public void The_first_line_lines_up_with_a_one_line_field()
+        {
+            SashTextBox one = Show(new SashTextBox { LabelText = "Name", Text = "Ana" });
+            SashTextBox many = Show(new SashTextBox { LabelText = "Notes", Text = "Ana", Multiline = true, Height = 150 });
+            foreach (string font in new[] { "Microsoft Sans Serif", "Segoe UI", "Candara" })
+            {
+                _form.Font = new Font(font, 12);
+                Point a = one.InnerTextBox.Location + (Size)one.InnerTextBox.GetPositionFromCharIndex(0);
+                Point b = many.InnerTextBox.Location + (Size)many.InnerTextBox.GetPositionFromCharIndex(0);
+                Assert.IsTrue(Math.Abs(a.X - b.X) <= 1 && Math.Abs(a.Y - b.Y) <= 1, font + ": " + a + " and " + b);
+            }
+        }
+
+        [TestMethod]
+        public void A_password_never_gets_several_lines()
+        {
+            foreach (bool passwordFirst in new[] { true, false })
+            {
+                var field = new SashTextBox();
+                if (passwordFirst) field.UseSystemPasswordChar = true;
+                field.Multiline = true;
+                field.UseSystemPasswordChar = true;
+                field.Text = "secret";
+                Show(field);
+                Assert.IsFalse(field.InnerTextBox.Multiline);
+                Assert.IsTrue(field.InnerTextBox.UseSystemPasswordChar);
+                Assert.AreNotEqual('\0', field.InnerTextBox.PasswordChar);
+                field.UseSystemPasswordChar = false;
+                Assert.IsTrue(field.InnerTextBox.Multiline, "and has them once it is not a password");
+            }
+        }
+
+        [TestMethod]
+        public void Enter_saves_unless_the_field_accepts_it()
+        {
+            SashTextBox field = Show(new SashTextBox { Multiline = true, Height = 150 });
+            int saves = 0;
+            _other.Click += (s, e) => saves++;
+            _form.AcceptButton = _other;
+            field.InnerTextBox.Focus();
+            Assert.IsTrue(PreProcess(field.InnerTextBox, Keys.Enter));
+            Assert.AreEqual(1, saves);
+            field.AcceptsReturn = true;
+            Assert.IsFalse(PreProcess(field.InnerTextBox, Keys.Enter), "left for the text box");
+            Assert.AreEqual(1, saves);
+        }
+
+        private static bool PreProcess(Control control, Keys key)
+        {
+            Message message = Message.Create(control.Handle, 0x100 /* WM_KEYDOWN */, (IntPtr)(int)key, IntPtr.Zero);
+            return control.PreProcessMessage(ref message);
+        }
+
+        [TestMethod]
+        public void A_refusal_goes_away_when_the_value_changes()
+        {
+            var combo = new SashComboBox();
+            combo.Items.AddRange(new object[] { "Water", "Container" });
+            var changes = new System.Collections.Generic.Dictionary<SashField, Action>();
+            var text = new SashTextBox();
+            var number = new SashNumberBox();
+            var date = new SashDateBox();
+            var time = new SashTimeBox();
+            changes[text] = () => text.Text = "x";
+            changes[number] = () => number.Value = 5;
+            changes[combo] = () => combo.InnerComboBox.SelectedIndex = 1;
+            changes[date] = () => date.Value = new DateTime(2026, 12, 24);
+            changes[time] = () => time.InnerTextBox.Text = "9";
+            foreach (var pair in changes)
+            {
+                SashField field = Show(pair.Key);
+                string name = field.GetType().Name;
+                Assert.IsFalse(field.Refuse("Not this"));
+                Assert.AreEqual("Not this", field.ErrorText, name);
+                Assert.IsTrue(field.ContainsFocus, name + " has the cursor");
+                pair.Value();
+                Assert.AreEqual("", field.ErrorText, name);
+                field.ErrorText = "Stays";
+                field.Text = "";
+                Assert.AreEqual("Stays", field.ErrorText, name + ": the app's own error is the app's to clear");
+            }
+            text.Refuse("One");
+            text.TextChanged += (s, e) => text.ErrorText = "Two";
+            text.Text = "y";
+            Assert.AreEqual("Two", text.ErrorText, "a handler can say something new");
+        }
+
+        [TestMethod]
+        public void All_filled_marks_what_is_empty_and_goes_to_the_first()
+        {
+            SashTextBox name = Show(new SashTextBox { Text = "Ana" });
+            SashTextBox address = Show(new SashTextBox { Text = "  " });
+            SashComboBox kind = Show(new SashComboBox());
+            SashDateBox date = Show(new SashDateBox());
+            date.InnerTextBox.Text = "soon";
+            Assert.IsFalse(SashField.AllFilled(name, address, kind, date));
+            Assert.AreEqual("", name.ErrorText);
+            Assert.AreEqual("This is required", address.ErrorText);
+            Assert.AreEqual("This is required", kind.ErrorText);
+            Assert.AreEqual("", date.ErrorText, "it explains itself");
+            StringAssert.StartsWith(date.InnerTextBox.AccessibleDescription, "Enter a date");
+            Assert.IsTrue(address.ContainsFocus);
+
+            kind.Items.Add("Water");
+            kind.SelectedIndex = 0;
+            address.Text = "Purok 1";
+            Assert.IsFalse(SashField.AllFilled(name, address, kind, date));
+            Assert.IsTrue(date.ContainsFocus, "a date nobody can read is not filled in");
+            date.InnerTextBox.Text = "12/24/2026";
+            name.Refuse("Already used");
+            Assert.IsTrue(SashField.AllFilled(name, address, kind, date));
+            Assert.AreEqual("", name.ErrorText, "judged again on every save");
+            Assert.IsTrue(SashField.AllFilled());
+        }
+
+        [TestMethod]
         public void Combo_selects_and_reports()
         {
             SashComboBox combo = Show(new SashComboBox());

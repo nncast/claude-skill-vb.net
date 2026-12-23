@@ -19,7 +19,10 @@ namespace Sash.UI.Controls
         private string _hint = "";
         private string _error = "";
         private string _ownError = "";
+        private bool _refused;
         private bool _active;
+        private bool _arranging;
+        private int _askedHeight;
 
         private protected SashField(Control inner, params FieldButton[] buttons)
         {
@@ -31,7 +34,7 @@ namespace Sash.UI.Controls
 
             _buttons = buttons;
             _inner = inner;
-            _inner.TextChanged += (s, e) => OnTextChanged(e);
+            _inner.TextChanged += (s, e) => { ClearRefusal(); OnTextChanged(e); };
             // Keys go to the inner control, so pass them on to handlers on this one.
             _inner.KeyDown += (s, e) => OnKeyDown(e);
             _inner.KeyPress += (s, e) => OnKeyPress(e);
@@ -81,7 +84,51 @@ namespace Sash.UI.Controls
         public string ErrorText
         {
             get { return _error; }
-            set { _error = value ?? ""; Describe(); }
+            set { _error = value ?? ""; _refused = false; Describe(); }
+        }
+
+        /// <summary>
+        /// Shows what is wrong with the value and puts the cursor in the field. The message
+        /// goes away when the value changes, unlike one set through <see cref="ErrorText"/>.
+        /// Always returns false, so a check can end with it.
+        /// </summary>
+        public bool Refuse(string message)
+        {
+            ShowRefusal(message);
+            Focus();
+            return false;
+        }
+
+        /// <summary>
+        /// True when every one of these fields has a value. Each empty one says it is
+        /// required, and the cursor goes to the first that has none. A date or time that
+        /// cannot be read counts as having none, and keeps its own message.
+        /// </summary>
+        public static bool AllFilled(params SashField[] fields)
+        {
+            SashField first = null;
+            foreach (SashField field in fields)
+            {
+                field.ClearRefusal();
+                if (field.HasValue) continue;
+                if (field.Text.Trim().Length == 0) field.ShowRefusal(SashStrings.Required);
+                if (first == null) first = field;
+            }
+            if (first != null) first.Focus();
+            return first == null;
+        }
+
+        private protected virtual bool HasValue { get { return Text.Trim().Length > 0; } }
+
+        private void ShowRefusal(string message)
+        {
+            ErrorText = message;
+            _refused = true;
+        }
+
+        private protected void ClearRefusal()
+        {
+            if (_refused) ErrorText = "";
         }
 
         // A problem the field found by itself. The app's own error is shown in preference.
@@ -133,28 +180,51 @@ namespace Sash.UI.Controls
         {
             get
             {
-                // At least 30, so that buttons are no smaller than the 24 pixel minimum target.
-                int height = Math.Max(Font.Height + SashDraw.Px(this, 13), SashDraw.Px(this, 30));
+                int height = Stretches ? Math.Max(LineHeight, Height - LabelHeight - 1 - MessageHeight) : LineHeight;
                 return new Rectangle(1, LabelHeight + 1, Math.Max(1, Width - 3), height);
             }
         }
 
+        // The box around one line. At least 30, so that buttons are no smaller than the 24
+        // pixel minimum target.
+        private protected int LineHeight { get { return Math.Max(Font.Height + SashDraw.Px(this, 13), SashDraw.Px(this, 30)); } }
+
         // Always leaves room for a message, so showing an error does not move the form around.
-        private int FullHeight
+        private int MessageHeight { get { return SashDraw.Px(this, 4) + Font.Height + 2; } }
+
+        private int OneLineHeight { get { return LabelHeight + 1 + LineHeight + MessageHeight; } }
+
+        /// <summary>Whether the box takes the height it is given, rather than fitting one line.</summary>
+        private protected virtual bool Stretches { get { return false; } }
+
+        /// <summary>Call this when <see cref="Stretches"/> changes.</summary>
+        private protected void OnStretchesChanged()
         {
-            get { return FieldBounds.Bottom + SashDraw.Px(this, 4) + Font.Height + 2; }
+            SetStyle(ControlStyles.FixedHeight, !Stretches); // Or scaling the form leaves the height out.
+            // The height may have been set first, while the field still had one line.
+            if (Stretches && _askedHeight > 0) Height = _askedHeight;
+            Arrange();
         }
 
-        /// <summary>The height follows the font, as it does for a stock single-line text box.</summary>
+        /// <summary>
+        /// The height follows the font, as it does for a stock single-line text box, unless the
+        /// field has several lines.
+        /// </summary>
         protected override void SetBoundsCore(int x, int y, int width, int height, BoundsSpecified specified)
         {
-            base.SetBoundsCore(x, y, width, FullHeight, specified);
+            if (!_arranging && height != Height) _askedHeight = height;
+            base.SetBoundsCore(x, y, width, Stretches ? Math.Max(height, OneLineHeight) : OneLineHeight, specified);
         }
 
         private protected void Arrange()
         {
             if (_inner == null) return; // Still inside the base constructor.
-            if (Height != FullHeight) Height = FullHeight;
+            if (Stretches ? Height < OneLineHeight : Height != OneLineHeight)
+            {
+                _arranging = true;
+                Height = OneLineHeight;
+                _arranging = false;
+            }
 
             Rectangle field = FieldBounds;
             int side = field.Height - 5;
