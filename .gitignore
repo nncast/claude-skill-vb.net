@@ -1,2 +1,7 @@
 # Claude Code local state
 .claude/settings.local.json
+ui/**/bin/
+ui/**/obj/
+.vs/
+*.user
+*.nupkg

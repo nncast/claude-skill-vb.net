@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <title>sash-ui, for 24 px and below</title>
+  <rect width="16" height="16" rx="3" fill="#4169E1"/>
+  <path d="M3 3H13V13H3ZM4 6V12H7V6ZM9 6V12H12V6Z" fill="#FFFFFF" fill-rule="evenodd"/>
+</svg>

@@ -66,6 +66,18 @@ generated copy, or the next run overwrites it.
 | Skill | What it covers |
 |---|---|
 | [`vbnet-winforms`](skills/vbnet-winforms/SKILL.md) | The architecture MWRS sets the pattern for (business rules in their own module, one transaction per operation, activity logging, dialogs that pass data by property and answer with `DialogResult`), the `Conn` data-access module all six share, the section-form conventions, editing `.Designer.vb` as text, PowerPacks shapes and anchoring, building and screenshotting a form, and the rule about never running against a real database. |
+| [`ico-drawing`](skills/ico-drawing/SKILL.md) | Drawing a Windows icon that still reads at 16 px, as SVG or as a text pixel grid, and building it into a multi-size `.ico` with a small bundled tool. Works offline with the C# compiler that comes with Windows. Not in the generated agent files; point other agents at the file itself. |
+
+## Controls
+
+[`ui/`](ui) holds Sash.UI, a small library of themed Windows Forms controls: a
+button, a text field with its label, error and password eye built in, and a
+card. The default colours meet WCAG 2.1 AA contrast, checked by tests. It is
+written in C# and works from VB.NET, including projects in the Visual Studio
+2012 format. It is an early version and has its own version number; the version
+at the top of this page is the skills'. None of the six apps use it yet.
+
+![The Sash.UI gallery](ui/assets/gallery-light.png)
 
 ## Example prompts
 
@@ -101,6 +113,10 @@ idea here, and what would it cost?
 
 ```
 Ship the employee management work as v0.6.0.
+```
+
+```
+Draw a pixel art water drop icon for the refilling station app.
 ```
 
 ## What it builds from a cold start
