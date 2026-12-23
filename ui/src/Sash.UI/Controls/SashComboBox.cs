@@ -137,7 +137,12 @@ namespace Sash.UI.Controls
         /// <summary>A stock combo box that paints its own face, arrow and rows.</summary>
         private sealed class ThemedCombo : ComboBox
         {
-            private const int CB_SETITEMHEIGHT = 0x153;
+            private const int CB_SETITEMHEIGHT = 0x153, WM_SETFONT = 0x30, EM_SETMARGINS = 0xD3;
+            private const int WM_CTLCOLOREDIT = 0x133, WM_CTLCOLORSTATIC = 0x138;
+            private const uint SWP_NOZORDER_NOACTIVATE = 0x14;
+
+            private IntPtr _brush, _font;
+            private Color _brushColor;
 
             public ThemedCombo()
             {
@@ -157,6 +162,79 @@ namespace Sash.UI.Controls
             {
                 if (ItemHeight != height - 6) ItemHeight = Math.Max(1, height - 6);
                 SetRowHeight();
+                FitEdit();
+            }
+
+            // With DropDown, Windows puts an edit window on the face. WinForms gives it no font
+            // and no background when a control paints itself, so both are done here.
+            private void FitEdit()
+            {
+                if (!IsHandleCreated || DropDownStyle != ComboBoxStyle.DropDown) return;
+                IntPtr edit = FindWindowEx(Handle, IntPtr.Zero, "Edit", null);
+                if (edit == IntPtr.Zero) return;
+                IntPtr old = _font;
+                _font = Font.ToHfont();
+                SendMessage(edit, WM_SETFONT, _font, (IntPtr)1);
+                if (old != IntPtr.Zero) DeleteObject(old);
+                SendMessage(edit, EM_SETMARGINS, (IntPtr)3, IntPtr.Zero);
+                int height = Math.Min(Height, Font.Height);
+                SetWindowPos(edit, IntPtr.Zero, 4, (Height - height) / 2, Math.Max(1, Width - Height - 4), height, SWP_NOZORDER_NOACTIVATE);
+            }
+
+            protected override void OnSizeChanged(EventArgs e)
+            {
+                base.OnSizeChanged(e);
+                FitEdit();
+            }
+
+            protected override void OnFontChanged(EventArgs e)
+            {
+                base.OnFontChanged(e);
+                FitEdit();
+            }
+
+            protected override void OnBackColorChanged(EventArgs e)
+            {
+                base.OnBackColorChanged(e);
+                Invalidate(true); // The edit window too.
+            }
+
+            protected override void OnForeColorChanged(EventArgs e)
+            {
+                base.OnForeColorChanged(e);
+                Invalidate(true);
+            }
+
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == WM_CTLCOLOREDIT || m.Msg == WM_CTLCOLORSTATIC)
+                {
+                    if (_brush == IntPtr.Zero || _brushColor != BackColor)
+                    {
+                        FreeBrush();
+                        _brushColor = BackColor;
+                        _brush = CreateSolidBrush(ColorTranslator.ToWin32(BackColor));
+                    }
+                    SetTextColor(m.WParam, ColorTranslator.ToWin32(ForeColor));
+                    SetBkColor(m.WParam, ColorTranslator.ToWin32(BackColor));
+                    m.Result = _brush;
+                    return;
+                }
+                base.WndProc(ref m);
+            }
+
+            private void FreeBrush()
+            {
+                if (_brush != IntPtr.Zero) DeleteObject(_brush);
+                _brush = IntPtr.Zero;
+            }
+
+            protected override void Dispose(bool disposing)
+            {
+                base.Dispose(disposing);
+                FreeBrush();
+                if (_font != IntPtr.Zero) DeleteObject(_font);
+                _font = IntPtr.Zero;
             }
 
             // Rows in the list are taller than the face, which has to fit inside the field.
@@ -169,6 +247,7 @@ namespace Sash.UI.Controls
             {
                 base.OnHandleCreated(e);
                 SetRowHeight();
+                FitEdit();
             }
 
             protected override void OnDropDown(EventArgs e)
@@ -214,6 +293,24 @@ namespace Sash.UI.Controls
 
             [DllImport("user32.dll")]
             private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+            private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string title);
+
+            [DllImport("user32.dll")]
+            private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+
+            [DllImport("gdi32.dll")]
+            private static extern IntPtr CreateSolidBrush(int color);
+
+            [DllImport("gdi32.dll")]
+            private static extern bool DeleteObject(IntPtr handle);
+
+            [DllImport("gdi32.dll")]
+            private static extern int SetTextColor(IntPtr dc, int color);
+
+            [DllImport("gdi32.dll")]
+            private static extern int SetBkColor(IntPtr dc, int color);
         }
     }
 }
