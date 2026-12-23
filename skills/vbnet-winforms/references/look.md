@@ -1,7 +1,8 @@
 # Look
 
-Both apps have been measured against WCAG 2.1 AA and every text and control
-pair passes. Keep it that way: check a new colour before using it, 4.5:1
+All six apps were measured against WCAG 2.1 AA on 24 December 2026, and every
+label, field and button colour set in a designer passes. Colours set in code
+need their own check. Keep it that way: check a new colour before using it, 4.5:1
 against its background for normal text and 3:1 for a control boundary or a
 state indicator. Card edges and other decoration are exempt.
 
@@ -13,6 +14,11 @@ is 2.35:1 and fails; `Gray` is 3.95:1. `SystemColors.ControlDarkDark` is
 more. Against white, `MidnightBlue` is 14.85:1 and `#414A6D` is 8.66:1.
 
 Each app has its own palette, taken from the reference its author worked from.
+An accent that works as a fill or a line is often too pale to be text on a light
+page, so the billing orange and the clinic mint each have a darker twin for
+words: `#A34F00` and `#0B7A58`. The clinic recognises placeholder text by its
+colour, so `Globals.vb` and the designers must name the same one.
+
 Whatever the palette, the same rules apply: no pure black, every text and
 background pair at WCAG AA, 3:1 on field outlines, real icons rather than
 emoji, and dark reserved for one surface such as the sidebar while content

@@ -8,7 +8,7 @@ checked by tests. Works from C# or VB.NET, on .NET Framework 4.8 and later and o
 
 ![The gallery in the dark theme](https://raw.githubusercontent.com/nncast/sash/main/ui/assets/gallery-dark.png)
 
-Early version: three controls, and the API may still change.
+Early version: six controls, and the API may still change.
 
 ## Controls
 
@@ -16,6 +16,9 @@ Early version: three controls, and the API may still change.
 |---|---|
 | `SashButton` | Primary, Secondary, Destructive and Quiet variants. Set `AccentOverride` to any opaque colour and the label colour is chosen to stay at 4.5:1 or better. Set `TintImage` to paint a single-colour icon in the label colour. |
 | `SashTextBox` | A text field with its label, hint and error built in. The label is also the name a screen reader announces. Set `UseSystemPasswordChar` for a password field with an eye button that shows or hides it. |
+| `SashComboBox` | A drop-down. `Items`, `DataSource`, `SelectedValue` and the rest work as on a stock `ComboBox`. Picking only by default; set `DropDownStyle` to `DropDown` to allow typing. |
+| `SashNumberBox` | A number with minus and plus buttons. Set `DecimalPlaces` to 2 for money. The default maximum is 999,999,999, not the stock 100. |
+| `SashDateBox` | A date that can be typed, or picked from a calendar with F4. It can be empty: `Value` is then `Nothing`. Optional `MinDate` and `MaxDate`. |
 | `SashCard` | A rounded panel with an optional title. |
 
 `SashButton` is a real `Button`, so `AcceptButton`, `DialogResult` and Alt-key
@@ -23,13 +26,14 @@ mnemonics keep working.
 
 ## Use it
 
-From this `ui` folder, build the library with the .NET 8 SDK or later:
+Download the zip from the [latest release](https://github.com/nncast/sash/releases/latest),
+or from this `ui` folder build the library with the .NET 8 SDK or later:
 
 ```
 dotnet build src/Sash.UI -c Release
 ```
 
-Copy `src/Sash.UI/bin/Release/net48/Sash.UI.dll` into your project's `lib` folder
+Copy `Sash.UI.dll` from the `net48` folder into your project's `lib` folder
 and reference it like any other DLL. Then, in VB.NET:
 
 ```vb
@@ -41,6 +45,23 @@ Dim price As New SashTextBox() With {.LabelText = "Price"}
 price.ErrorText = "Enter a number, such as 35.00"
 
 SashTheme.Apply(SashTheme.Dark(), Me)
+```
+
+The date field explains itself when it cannot read a date, so check `IsValid` before
+saving. `Value` alone cannot tell an empty field from a mistyped one:
+
+```vb
+If Not dtpDelivery.IsValid Then Exit Sub
+If dtpDelivery.Value Is Nothing Then dtpDelivery.ErrorText = "Choose a delivery date"
+```
+
+## Other languages
+
+Dates and numbers follow the user's Windows region. The few words the controls supply
+themselves are in `SashStrings`; set them at startup:
+
+```vb
+SashStrings.ShowPassword = "Ipakita ang password"
 ```
 
 ## Your own theme
@@ -74,10 +95,10 @@ mode is switched while the app is open.
 
 ## Not there yet
 
-- No drop-down, number or date field.
 - Checked at 100% and 125% scaling only.
 - High contrast is tested by simulating the setting, not yet by eye.
-- The eye button's screen reader names are in English only.
+- The scroll bar of a long drop-down list keeps its Windows colours in the dark theme.
+- The calendar shows the Gregorian calendar only.
 
 ## Develop
 
