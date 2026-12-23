@@ -44,7 +44,8 @@ Public Class GalleryForm
         category.SelectedIndex = 0
         pickers.Controls.Add(category)
         pickers.Controls.Add(New SashNumberBox() With {.LabelText = "Price", .DecimalPlaces = 2, .ThousandsSeparator = True, .Increment = 5D, .Value = 35D, .HintText = "In pesos", .Location = New Point(16, 148), .Size = New Size(312, 84)})
-        pickers.Controls.Add(New SashDateBox() With {.LabelText = "Delivery date", .Value = New Date(2026, 12, 28), .HintText = "Type it, or press F4", .Location = New Point(16, 240), .Size = New Size(312, 84)})
+        pickers.Controls.Add(New SashDateBox() With {.LabelText = "Delivery date", .Value = New Date(2026, 12, 28), .HintText = "Type it, or press F4", .Location = New Point(16, 240), .Size = New Size(150, 84)})
+        pickers.Controls.Add(New SashTimeBox() With {.LabelText = "Time", .Value = New TimeSpan(9, 30, 0), .HintText = "930 or 9:30 AM", .Location = New Point(178, 240), .Size = New Size(150, 84)})
 
         Controls.Add(buttons)
         Controls.Add(pickers)

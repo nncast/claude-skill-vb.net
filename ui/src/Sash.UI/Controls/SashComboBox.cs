@@ -176,8 +176,7 @@ namespace Sash.UI.Controls
                 e.Graphics.Clear(BackColor);
                 int arrow = Height;
                 if (DropDownStyle == ComboBoxStyle.DropDownList)
-                    DrawLabel(e.Graphics, GetItemText(SelectedItem),
-                        new Rectangle(0, 0, Width - arrow, Height), SashDraw.Px(this, 8), ForeColor);
+                    SashDraw.Label(e.Graphics, this, GetItemText(SelectedItem), new Rectangle(0, 0, Width - arrow, Height), ForeColor);
 
                 float unit = SashDraw.Px(this, 100) / 100f;
                 float x = Width - arrow / 2f, y = Height / 2f;
@@ -197,18 +196,7 @@ namespace Sash.UI.Controls
                     return;
                 }
                 if (e.Index < 0) return;
-                SashTheme t = SashTheme.Current;
-                bool picked = (e.State & DrawItemState.Selected) != 0;
-                using (var brush = new SolidBrush(picked ? t.Accent : t.Surface)) e.Graphics.FillRectangle(brush, e.Bounds);
-                DrawLabel(e.Graphics, GetItemText(Items[e.Index]), e.Bounds, SashDraw.Px(this, 8), picked ? t.OnAccent : t.Ink);
-            }
-
-            private void DrawLabel(Graphics g, string text, Rectangle area, int indent, Color ink)
-            {
-                area.X += indent;
-                area.Width = Math.Max(0, area.Width - indent);
-                TextRenderer.DrawText(g, text, Font, area, ink, TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
-                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+                SashDraw.ListRow(e.Graphics, this, GetItemText(Items[e.Index]), e.Bounds, (e.State & DrawItemState.Selected) != 0);
             }
 
             protected override void OnSelectedIndexChanged(EventArgs e)

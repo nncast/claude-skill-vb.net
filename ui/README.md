@@ -8,7 +8,7 @@ checked by tests. Works from C# or VB.NET, on .NET Framework 4.8 and later and o
 
 ![The gallery in the dark theme](https://raw.githubusercontent.com/nncast/sash/main/ui/assets/gallery-dark.png)
 
-Early version: six controls, and the API may still change.
+Early version: seven controls, and the API may still change.
 
 ## Controls
 
@@ -19,6 +19,7 @@ Early version: six controls, and the API may still change.
 | `SashComboBox` | A drop-down. `Items`, `DataSource`, `SelectedValue` and the rest work as on a stock `ComboBox`. Picking only by default; set `DropDownStyle` to `DropDown` to allow typing. |
 | `SashNumberBox` | A number with minus and plus buttons. Set `DecimalPlaces` to 2 for money. The default maximum is 999,999,999, not the stock 100. |
 | `SashDateBox` | A date that can be typed, or picked from a calendar with F4. It can be empty: `Value` is then `Nothing`. Optional `MinDate` and `MaxDate`. |
+| `SashTimeBox` | A time of day, typed or picked from a list with F4. It reads `9:30 AM`, `930`, `9p` and `14:30` alike. `Value` is a `TimeSpan`, or `Nothing` when empty. Optional `MinTime`, `MaxTime` and `StepMinutes`. |
 | `SashCard` | A rounded panel with an optional title. |
 
 `SashButton` is a real `Button`, so `AcceptButton`, `DialogResult` and Alt-key
@@ -47,13 +48,22 @@ price.ErrorText = "Enter a number, such as 35.00"
 SashTheme.Apply(SashTheme.Dark(), Me)
 ```
 
-The date field explains itself when it cannot read a date, so check `IsValid` before
-saving. `Value` alone cannot tell an empty field from a mistyped one:
+The date and time fields explain themselves when they cannot read what was typed, so
+check `IsValid` before saving. `Value` alone cannot tell an empty field from a mistyped one:
 
 ```vb
 If Not dtpDelivery.IsValid Then Exit Sub
 If dtpDelivery.Value Is Nothing Then dtpDelivery.ErrorText = "Choose a delivery date"
 ```
+
+To store a date and a time in one column, add them:
+
+```vb
+Dim starts As Date = dtpDelivery.Value.Value + tmDelivery.Value.Value
+```
+
+The time field keeps only what it shows. Seconds are dropped unless `Format` shows them,
+as `"T"` does.
 
 ## Other languages
 
@@ -97,8 +107,9 @@ mode is switched while the app is open.
 
 - Checked at 100% and 125% scaling only.
 - High contrast is tested by simulating the setting, not yet by eye.
-- The scroll bar of a long drop-down list keeps its Windows colours in the dark theme.
+- The scroll bar of a long drop-down or time list keeps its Windows colours in the dark theme.
 - The calendar shows the Gregorian calendar only.
+- `MinTime` must be earlier than `MaxTime`, so a range cannot run past midnight.
 
 ## Develop
 

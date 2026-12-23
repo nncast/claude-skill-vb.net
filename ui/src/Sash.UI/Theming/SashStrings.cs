@@ -24,11 +24,19 @@ namespace Sash.UI.Theming
         public static string PreviousYear { get; set; } = "Previous year";
         /// <summary>Names a calendar arrow.</summary>
         public static string NextYear { get; set; } = "Next year";
+        /// <summary>Names the clock button of a time field.</summary>
+        public static string OpenTimes { get; set; } = "Show times";
         /// <summary>Shown when typed text is not a date. {0} is today, as an example.</summary>
         public static string InvalidDate { get; set; } = "Enter a date, such as {0}";
         /// <summary>Shown when a typed date is before MinDate, which is {0}.</summary>
         public static string DateTooEarly { get; set; } = "Enter {0} or later";
         /// <summary>Shown when a typed date is after MaxDate, which is {0}.</summary>
         public static string DateTooLate { get; set; } = "Enter {0} or earlier";
+        /// <summary>Shown when typed text is not a time. {0} is half past nine, as an example.</summary>
+        public static string InvalidTime { get; set; } = "Enter a time, such as {0}";
+        /// <summary>Shown when a typed time is before MinTime, which is {0}.</summary>
+        public static string TimeTooEarly { get; set; } = "Enter {0} or later";
+        /// <summary>Shown when a typed time is after MaxTime, which is {0}.</summary>
+        public static string TimeTooLate { get; set; } = "Enter {0} or earlier";
     }
 }

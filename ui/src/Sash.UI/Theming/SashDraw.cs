@@ -78,5 +78,23 @@ namespace Sash.UI.Theming
             }
             g.SmoothingMode = previous;
         }
+
+        /// <summary>One row of a drop-down list.</summary>
+        public static void ListRow(Graphics g, Control list, string text, Rectangle bounds, bool picked)
+        {
+            SashTheme t = SashTheme.Current;
+            using (var brush = new SolidBrush(picked ? t.Accent : t.Surface)) g.FillRectangle(brush, bounds);
+            Label(g, list, text, bounds, picked ? t.OnAccent : t.Ink);
+        }
+
+        /// <summary>One line of text, indented as it is in a drop-down and its list.</summary>
+        public static void Label(Graphics g, Control owner, string text, Rectangle area, Color ink)
+        {
+            int indent = Px(owner, 8);
+            area.X += indent;
+            area.Width = Math.Max(0, area.Width - indent);
+            TextRenderer.DrawText(g, text, owner.Font, area, ink, TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+        }
     }
 }
