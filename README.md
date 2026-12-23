@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.2.0-111111?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.3.0-111111?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/VB.NET-Windows_Forms-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt="VB.NET">
   <img src="https://img.shields.io/badge/status-maintained-1A7F37?style=flat-square" alt="status">
   <img src="https://img.shields.io/badge/agents-6-512BD4?style=flat-square" alt="agents">
@@ -75,7 +75,7 @@ button, a card, and text, password, drop-down, number, date and time fields with
 their label and error built in. The default colours meet WCAG 2.1 AA contrast, checked by tests. It is
 written in C# and works from VB.NET, including projects in the Visual Studio
 2012 format. It is an early version and has its own version number; the version
-at the top of this page is the skills'. None of the six apps use it yet.
+at the top of this page is the skills'. All six apps use it for their fields and buttons.
 
 ![The Sash.UI gallery](ui/assets/gallery-light.png)
 

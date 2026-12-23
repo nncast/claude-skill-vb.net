@@ -11,7 +11,7 @@
 
   <PropertyGroup>
     <PackageId>Sash.UI</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Authors>Janelle Ann Castillo</Authors>
     <Copyright>Copyright (c) 2026 Janelle Ann Castillo</Copyright>
     <Description>Themed WinForms controls whose default colours meet WCAG 2.1 AA contrast. For .NET Framework 4.8 and .NET 8, from C# or VB.NET.</Description>
