@@ -13,10 +13,10 @@ Public Class GalleryForm
         Text = "Sash.UI gallery"
         Icon = Icon.ExtractAssociatedIcon(GetType(GalleryForm).Assembly.Location)
         Font = New Font("Segoe UI", 10.2F)
-        ClientSize = New Size(996, 440)
+        ClientSize = New Size(996, 540)
         StartPosition = FormStartPosition.CenterScreen
 
-        Dim buttons As New SashCard() With {.Title = "Buttons", .Location = New Point(24, 24), .Size = New Size(212, 392)}
+        Dim buttons As New SashCard() With {.Title = "Buttons", .Location = New Point(24, 24), .Size = New Size(212, 492)}
         AddButton(buttons, "&Save", SashButtonVariant.Primary, 56)
         ' One icon, tinted to match each label.
         Dim plus = PlusIcon()
@@ -29,16 +29,18 @@ Public Class GalleryForm
         custom.AccentOverride = Color.Gold
         AddButton(buttons, "Unavailable", SashButtonVariant.Primary, 316).Enabled = False
 
-        Dim fields As New SashCard() With {.Title = "Text", .Location = New Point(260, 24), .Size = New Size(344, 392)}
+        Dim fields As New SashCard() With {.Title = "Text", .Location = New Point(260, 24), .Size = New Size(344, 492)}
         fields.Controls.Add(New SashTextBox() With {.LabelText = "Product name", .Text = "5 gallon refill", .Location = New Point(16, 56), .Size = New Size(312, 84)})
         fields.Controls.Add(New SashTextBox() With {.LabelText = "Email", .Text = "ana@", .ErrorText = "Enter the whole address", .Location = New Point(16, 148), .Size = New Size(312, 84)})
         fields.Controls.Add(New SashTextBox() With {.LabelText = "Password", .Text = "secret", .UseSystemPasswordChar = True, .HintText = "At least 8 characters", .Location = New Point(16, 240), .Size = New Size(312, 84)})
 
-        Dim toggle As New SashButton() With {.Text = "Switch theme", .Variant = SashButtonVariant.Secondary, .Location = New Point(16, 336), .Size = New Size(140, 40)}
-        AddHandler toggle.Click, Sub() SwitchTheme()
-        fields.Controls.Add(toggle)
+        fields.Controls.Add(New SashTextBox() With {.LabelText = "Address", .Multiline = True, .Text = "Purok 1, Brgy. San Isidro" & vbCrLf & "Green gate beside the store", .HintText = "As many lines as you need", .Location = New Point(16, 332), .Size = New Size(312, 144)})
 
-        Dim pickers As New SashCard() With {.Title = "Choices", .Location = New Point(628, 24), .Size = New Size(344, 392)}
+        Dim toggle As New SashButton() With {.Text = "Switch theme", .Variant = SashButtonVariant.Secondary, .Location = New Point(16, 436), .Size = New Size(180, 40)}
+        AddHandler toggle.Click, Sub() SwitchTheme()
+        buttons.Controls.Add(toggle)
+
+        Dim pickers As New SashCard() With {.Title = "Choices", .Location = New Point(628, 24), .Size = New Size(344, 492)}
         Dim category As New SashComboBox() With {.LabelText = "Category", .Location = New Point(16, 56), .Size = New Size(312, 84)}
         category.Items.AddRange(New Object() {"Water", "Container", "Dispenser"})
         category.SelectedIndex = 0
@@ -46,6 +48,13 @@ Public Class GalleryForm
         pickers.Controls.Add(New SashNumberBox() With {.LabelText = "Price", .DecimalPlaces = 2, .ThousandsSeparator = True, .Increment = 5D, .Value = 35D, .HintText = "In pesos", .Location = New Point(16, 148), .Size = New Size(312, 84)})
         pickers.Controls.Add(New SashDateBox() With {.LabelText = "Delivery date", .Value = New Date(2026, 12, 28), .HintText = "Type it, or press F4", .Location = New Point(16, 240), .Size = New Size(150, 84)})
         pickers.Controls.Add(New SashTimeBox() With {.LabelText = "Time", .Value = New TimeSpan(9, 30, 0), .HintText = "930 or 9:30 AM", .Location = New Point(178, 240), .Size = New Size(150, 84)})
+
+        Dim rider As New SashComboBox() With {.LabelText = "Rider", .Location = New Point(16, 332), .Size = New Size(312, 84)}
+        rider.Items.AddRange(New Object() {"Ana", "Ben"})
+        pickers.Controls.Add(rider)
+        Dim check As New SashButton() With {.Text = "Check the rider", .Variant = SashButtonVariant.Secondary, .Location = New Point(16, 436), .Size = New Size(180, 40)}
+        AddHandler check.Click, Sub() SashField.AllFilled(rider)
+        pickers.Controls.Add(check)
 
         Controls.Add(buttons)
         Controls.Add(pickers)

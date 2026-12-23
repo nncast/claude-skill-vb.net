@@ -116,6 +116,8 @@ namespace Sash.UI.Controls
         /// <summary>Fills the popup and calls <see cref="ShowPopup"/>.</summary>
         private protected abstract void OpenPopup();
 
+        private protected override bool HasValue { get { return Value.HasValue; } }
+
         private protected bool CanChange { get { return !ReadOnly && Enabled; } }
 
         private void Write(T? value)

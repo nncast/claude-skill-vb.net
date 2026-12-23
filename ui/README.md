@@ -15,7 +15,7 @@ Early version: seven controls, and the API may still change.
 | Control | What it does |
 |---|---|
 | `SashButton` | Primary, Secondary, Destructive and Quiet variants. Set `AccentOverride` to any opaque colour and the label colour is chosen to stay at 4.5:1 or better. Set `TintImage` to paint a single-colour icon in the label colour. |
-| `SashTextBox` | A text field with its label, hint and error built in. The label is also the name a screen reader announces. Set `UseSystemPasswordChar` for a password field with an eye button that shows or hides it. |
+| `SashTextBox` | A text field with its label, hint and error built in. The label is also the name a screen reader announces. Set `Multiline` for an address or notes, in a field as tall as you make it. Set `UseSystemPasswordChar` for a password field with an eye button that shows or hides it. |
 | `SashComboBox` | A drop-down. `Items`, `DataSource`, `SelectedValue` and the rest work as on a stock `ComboBox`. Picking only by default; set `DropDownStyle` to `DropDown` to allow typing. |
 | `SashNumberBox` | A number with minus and plus buttons. Set `DecimalPlaces` to 2 for money. The default maximum is 999,999,999, not the stock 100. |
 | `SashDateBox` | A date that can be typed, or picked from a calendar with F4. It can be empty: `Value` is then `Nothing`. Optional `MinDate` and `MaxDate`. |
@@ -48,12 +48,30 @@ price.ErrorText = "Enter a number, such as 35.00"
 SashTheme.Apply(SashTheme.Dark(), Me)
 ```
 
-The date and time fields explain themselves when they cannot read what was typed, so
-check `IsValid` before saving. `Value` alone cannot tell an empty field from a mistyped one:
+## Check a form before saving
+
+`AllFilled` puts "This is required" under every empty field and moves the cursor to the
+first one. `Refuse` does the same for one field, with your own message:
+
+```vb
+If Not SashField.AllFilled(txtName, cmbCategory, dtpDelivery) Then Exit Sub
+
+Dim price As Decimal
+If Not Decimal.TryParse(txtPrice.Text, price) Then
+    txtPrice.Refuse("Enter a number, such as 35.00")
+    Exit Sub
+End If
+```
+
+Both messages go away as soon as the field changes. One set through `ErrorText` stays
+until you clear it.
+
+The date and time fields explain themselves when they cannot read what was typed, and
+`AllFilled` counts them as empty then. For one that may be left empty, check `IsValid`,
+because `Value` alone cannot tell an empty field from a mistyped one:
 
 ```vb
 If Not dtpDelivery.IsValid Then Exit Sub
-If dtpDelivery.Value Is Nothing Then dtpDelivery.ErrorText = "Choose a delivery date"
 ```
 
 To store a date and a time in one column, add them:
@@ -107,7 +125,7 @@ mode is switched while the app is open.
 
 - Checked at 100% and 125% scaling only.
 - High contrast is tested by simulating the setting, not yet by eye.
-- The scroll bar of a long drop-down or time list keeps its Windows colours in the dark theme.
+- The scroll bar of a long drop-down, time list or multi-line field keeps its Windows colours in the dark theme.
 - The calendar shows the Gregorian calendar only.
 - `MinTime` must be earlier than `MaxTime`, so a range cannot run past midnight.
 

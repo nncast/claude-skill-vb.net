@@ -1,11 +1,13 @@
 using System;
 using System.ComponentModel;
+using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Sash.UI.Theming;
 
 namespace Sash.UI.Controls
 {
-    /// <summary>A text or password field.</summary>
+    /// <summary>A text field of one or more lines, or a password field.</summary>
     [ToolboxItem(true)]
     [DefaultEvent("TextChanged"), DefaultProperty("Text"), DefaultBindingProperty("Text")]
     [Description("A text field with a built-in label, hint and error.")]
@@ -14,9 +16,10 @@ namespace Sash.UI.Controls
         private readonly TextBox _box;
         private readonly FieldButton _reveal;
         private bool _isPassword;
+        private bool _multiline;
 
         /// <summary>Creates an empty field.</summary>
-        public SashTextBox() : this(new TextBox { BorderStyle = BorderStyle.None }, new FieldButton(Glyph.Eye) { Visible = false })
+        public SashTextBox() : this(new PlainTextBox { BorderStyle = BorderStyle.None }, new FieldButton(Glyph.Eye) { Visible = false })
         {
         }
 
@@ -47,11 +50,70 @@ namespace Sash.UI.Controls
                 _isPassword = value;
                 _reveal.Visible = value;
                 PasswordVisible = false;
-                Arrange();
+                SetLines();
             }
         }
 
         private protected override bool HasButtons { get { return _isPassword; } }
+
+        /// <summary>
+        /// Lets the text run over several lines, in a field as tall as you make it. A password
+        /// field always has one line.
+        /// </summary>
+        [Category("Behavior"), DefaultValue(false), RefreshProperties(RefreshProperties.All)]
+        [Description("Lets the text run over several lines, in a field as tall as you make it.")]
+        public bool Multiline
+        {
+            get { return _multiline; }
+            set { _multiline = value; SetLines(); }
+        }
+
+        /// <summary>
+        /// In a multi-line field, whether Enter starts a new line even when the form has an
+        /// AcceptButton. Ctrl+Enter always does.
+        /// </summary>
+        [Category("Behavior"), DefaultValue(false)]
+        [Description("In a multi-line field, whether Enter starts a new line even when the form has an AcceptButton.")]
+        public bool AcceptsReturn
+        {
+            get { return _box.AcceptsReturn; }
+            set { _box.AcceptsReturn = value; }
+        }
+
+        /// <summary>The scroll bars of a multi-line field.</summary>
+        [Category("Appearance"), DefaultValue(ScrollBars.None), Localizable(true)]
+        [Description("The scroll bars of a multi-line field.")]
+        public ScrollBars ScrollBars
+        {
+            get { return _box.ScrollBars; }
+            set { _box.ScrollBars = value; Arrange(); }
+        }
+
+        // A stock text box shows a password in the clear once it has several lines.
+        private protected override bool Stretches { get { return _multiline && !_isPassword; } }
+
+        private void SetLines()
+        {
+            _box.Multiline = Stretches;
+            OnStretchesChanged();
+        }
+
+        private protected override void PlaceInner(Rectangle field, int right)
+        {
+            if (!Stretches)
+            {
+                base.PlaceInner(field, right);
+                return;
+            }
+            // The first line sits where a one-line field has it. Scroll bars go to the edge.
+            int left = field.X + SashDraw.Px(this, 10);
+            int top = field.Y + (LineHeight - Font.Height + 1) / 2;
+            if ((ScrollBars & ScrollBars.Vertical) != 0) right = field.Right - 3;
+            int height = field.Bottom - top - (ScrollBars == ScrollBars.None ? SashDraw.Px(this, 6) : 3);
+            // Without scroll bars, show whole lines only. Half a line looks like a mistake.
+            if (ScrollBars == ScrollBars.None) height = Math.Max(1, height / Font.Height) * Font.Height;
+            _box.SetBounds(left, top, Math.Max(1, right - left), Math.Max(1, height));
+        }
 
         /// <summary>
         /// Whether the eye button has the password showing. Set it to false to hide the
@@ -113,6 +175,34 @@ namespace Sash.UI.Controls
         {
             if (!Enabled) PasswordVisible = false;
             base.OnEnabledChanged(e);
+        }
+
+        // Windows adds a margin of its own in some fonts, and only to a box with several
+        // lines, so two fields above each other would not line up.
+        private sealed class PlainTextBox : TextBox
+        {
+            private const int EM_SETMARGINS = 0xD3;
+            private const int BothSides = 3;
+
+            protected override void OnHandleCreated(EventArgs e)
+            {
+                base.OnHandleCreated(e);
+                DropMargins();
+            }
+
+            protected override void OnFontChanged(EventArgs e)
+            {
+                base.OnFontChanged(e);
+                DropMargins();
+            }
+
+            private void DropMargins()
+            {
+                if (IsHandleCreated) SendMessage(Handle, EM_SETMARGINS, (IntPtr)BothSides, IntPtr.Zero);
+            }
+
+            [DllImport("user32.dll")]
+            private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
         }
     }
 }
