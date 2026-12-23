@@ -71,7 +71,7 @@ generated copy, or the next run overwrites it.
 ## Controls
 
 [`ui/`](ui) holds Sash.UI, a small library of themed Windows Forms controls: a
-button, a card, and text, password, drop-down, number and date fields with
+button, a card, and text, password, drop-down, number, date and time fields with
 their label and error built in. The default colours meet WCAG 2.1 AA contrast, checked by tests. It is
 written in C# and works from VB.NET, including projects in the Visual Studio
 2012 format. It is an early version and has its own version number; the version

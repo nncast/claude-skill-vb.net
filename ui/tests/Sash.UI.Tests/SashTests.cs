@@ -237,7 +237,7 @@ namespace Sash.UI.Tests
             {
                 Assert.IsTrue(surface.IsLoaded);
                 var host = (IDesignerHost)surface.GetService(typeof(IDesignerHost));
-                foreach (Type type in new[] { typeof(SashButton), typeof(SashCard), typeof(SashTextBox), typeof(SashComboBox), typeof(SashNumberBox), typeof(SashDateBox) })
+                foreach (Type type in new[] { typeof(SashButton), typeof(SashCard), typeof(SashTextBox), typeof(SashComboBox), typeof(SashNumberBox), typeof(SashDateBox), typeof(SashTimeBox) })
                 {
                     var control = (Control)host.CreateComponent(type);
                     ((Control)host.RootComponent).Controls.Add(control);
@@ -245,7 +245,7 @@ namespace Sash.UI.Tests
                     string[] saved = TypeDescriptor.GetProperties(control).Cast<PropertyDescriptor>()
                         .Where(p => p.SerializationVisibility != DesignerSerializationVisibility.Hidden && p.ShouldSerializeValue(control))
                         .Select(p => p.Name).ToArray();
-                    foreach (string name in new[] { "BackColor", "ForeColor", "FlatStyle", "FlatAppearance", "Font", "AccentOverride", "Value", "DataSource", "Maximum" })
+                    foreach (string name in new[] { "BackColor", "ForeColor", "FlatStyle", "FlatAppearance", "Font", "AccentOverride", "Value", "Format", "DataSource", "Maximum" })
                         CollectionAssert.DoesNotContain(saved, name, type.Name + " saves " + string.Join(", ", saved));
                 }
             }
