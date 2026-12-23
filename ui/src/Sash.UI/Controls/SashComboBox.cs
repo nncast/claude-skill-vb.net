@@ -26,6 +26,9 @@ namespace Sash.UI.Controls
         private SashComboBox(ThemedCombo box) : base(box)
         {
             _box = box;
+            // The designer turns this on for every stock ComboBox. With it off, a list bound to a
+            // table cannot be cleared: SelectedIndex = -1 jumps to the first row.
+            _box.FormattingEnabled = true;
             _box.SelectedIndexChanged += (s, e) =>
             {
                 ClearRefusal(); // Picking from the list does not raise TextChanged.

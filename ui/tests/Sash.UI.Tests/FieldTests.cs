@@ -232,6 +232,28 @@ namespace Sash.UI.Tests
         }
 
         [TestMethod]
+        public void Combo_bound_to_a_table_can_be_cleared()
+        {
+            var table = new DataTable();
+            table.Columns.Add("id", typeof(int));
+            table.Columns.Add("name", typeof(string));
+            table.Rows.Add(1, "Mask");
+            table.Rows.Add(2, "Scalpel");
+            table.Rows.Add(3, "Syringe");
+            SashComboBox combo = Show(new SashComboBox());
+            combo.DataSource = table;
+            combo.DisplayMember = "name";
+            combo.ValueMember = "id";
+
+            combo.SelectedValue = 3;
+            Assert.AreEqual("Syringe", combo.Text);
+            combo.SelectedIndex = -1;
+
+            Assert.AreEqual(-1, combo.SelectedIndex);
+            Assert.AreEqual("", combo.Text);
+        }
+
+        [TestMethod]
         public void Combo_selects_and_reports()
         {
             SashComboBox combo = Show(new SashComboBox());
