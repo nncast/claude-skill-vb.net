@@ -696,7 +696,9 @@ for dialogs, and it is correct.
 The `.ico` must be a real multi-size icon (256/128/64/48/32/24/16, bottom-up
 32-bit DIBs with AND masks), not a renamed PNG. Build it from the app's own
 logo, cropping the square mark out of a wordmark; where an app has no logo,
-draw one from its own palette rather than borrowing a stock glyph. Verify by
+draw one from its own palette rather than borrowing a stock glyph. The
+`ico-drawing` skill in the sash repo covers the drawing and has a tool that
+builds and checks the file. Verify by
 reflection: load the exe, read `AppIcon.Current`, call `Hook`, show a bare
 `Form`, `Application.RaiseIdle`, and check the form's `Icon` is that object.
 
