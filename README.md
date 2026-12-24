@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.0-111111?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.4.0-111111?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/VB.NET-Windows_Forms-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt="VB.NET">
   <img src="https://img.shields.io/badge/status-maintained-1A7F37?style=flat-square" alt="status">
   <img src="https://img.shields.io/badge/agents-6-512BD4?style=flat-square" alt="agents">
