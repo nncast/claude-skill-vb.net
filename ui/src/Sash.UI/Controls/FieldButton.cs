@@ -6,7 +6,7 @@ using Sash.UI.Theming;
 
 namespace Sash.UI.Controls
 {
-    internal enum Glyph { Eye, EyeOff, Minus, Plus, Calendar, Clock, Left, Right, FarLeft, FarRight }
+    internal enum Glyph { Eye, EyeOff, Minus, Plus, Calendar, Clock, Left, Right, FarLeft, FarRight, Cross }
 
     /// <summary>A small icon button inside a field or calendar. Drawn as vectors, so it needs no icon font.</summary>
     internal sealed class FieldButton : Button
@@ -90,6 +90,10 @@ namespace Sash.UI.Controls
                 case Glyph.Clock:
                     g.DrawEllipse(pen, 3, 3, 18, 18);
                     g.DrawLines(pen, new[] { new PointF(12, 7), new PointF(12, 12), new PointF(15.5f, 14) });
+                    break;
+                case Glyph.Cross:
+                    g.DrawLine(pen, 6, 6, 18, 18);
+                    g.DrawLine(pen, 18, 6, 6, 18);
                     break;
                 case Glyph.Left: Chevron(g, pen, 9, 6); break;
                 case Glyph.Right: Chevron(g, pen, 15, -6); break;

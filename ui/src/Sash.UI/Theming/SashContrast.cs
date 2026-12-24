@@ -51,6 +51,29 @@ namespace Sash.UI.Theming
             return Meets(best, background, AaText) ? best : Better(background, Color.White, Color.Black);
         }
 
+        internal static Color Mix(Color from, Color to, double amount)
+        {
+            return Color.FromArgb(Mix(from.R, to.R, amount), Mix(from.G, to.G, amount), Mix(from.B, to.B, amount));
+        }
+
+        private static int Mix(int from, int to, double amount)
+        {
+            return (int)Math.Round(from + (to - from) * amount);
+        }
+
+        /// <summary>Shifts a fill away from the colour of its label, which never lowers the contrast.</summary>
+        internal static Color Away(Color fill, Color label, double amount)
+        {
+            bool lightLabel = RelativeLuminance(label) > RelativeLuminance(fill);
+            return Mix(fill, lightLabel ? Color.Black : Color.White, amount);
+        }
+
+        /// <summary>The colour asked for if it can be read on this background, or one that can.</summary>
+        internal static Color Legible(Color asked, Color background, Color first, Color second)
+        {
+            return Meets(asked, background, AaText) ? asked : BestTextOn(background, first, second);
+        }
+
         private static Color Better(Color background, Color a, Color b)
         {
             return Ratio(a, background) >= Ratio(b, background) ? a : b;

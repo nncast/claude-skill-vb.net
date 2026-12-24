@@ -12,6 +12,14 @@ namespace Sash.UI.Theming
         public static string ShowPassword { get; set; } = "Show password";
         /// <summary>Names the eye button while the password is showing.</summary>
         public static string HidePassword { get; set; } = "Hide password";
+        /// <summary>The button of a message.</summary>
+        public static string Ok { get; set; } = "OK";
+        /// <summary>The button that backs out of a question.</summary>
+        public static string Cancel { get; set; } = "Cancel";
+        /// <summary>Shown in an empty search box, and names it when it has no label.</summary>
+        public static string Search { get; set; } = "Search";
+        /// <summary>Names the cross in a search box.</summary>
+        public static string ClearSearch { get; set; } = "Clear search";
         /// <summary>Names the plus button of a number field.</summary>
         public static string Increase { get; set; } = "Increase";
         /// <summary>Names the minus button of a number field.</summary>

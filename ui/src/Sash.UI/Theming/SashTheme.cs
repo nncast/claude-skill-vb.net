@@ -14,13 +14,14 @@ namespace Sash.UI.Theming
     {
         private static SashTheme _current = Light();
         private static readonly SashTheme _system = HighContrast();
+        private Color _onDanger, _success, _warning;
 
         /// <summary>Replaced by tests, which cannot turn the real setting on.</summary>
         internal static Func<bool> IsHighContrast = () => SystemInformation.HighContrast;
 
         /// <summary>
         /// The theme in use. While Windows is in high contrast mode this is always
-        /// <see cref="HighContrast"/>. To switch on an open form, call <see cref="Apply"/>.
+        /// <see cref="HighContrast"/>. To switch on an open form, call <see cref="Apply(SashTheme, Control)"/>.
         /// </summary>
         public static SashTheme Current
         {
@@ -54,6 +55,12 @@ namespace Sash.UI.Theming
         public Color DangerHover { get; set; }
         /// <summary>Danger while held down.</summary>
         public Color DangerPressed { get; set; }
+        /// <summary>Text on a danger fill. The same as <see cref="OnAccent"/> unless you set it.</summary>
+        public Color OnDanger { get { return _onDanger.IsEmpty ? OnAccent : _onDanger; } set { _onDanger = value; } }
+        /// <summary>Something that went well. The same as <see cref="Ink"/> unless you set it.</summary>
+        public Color Success { get { return _success.IsEmpty ? Ink : _success; } set { _success = value; } }
+        /// <summary>Something to look at soon. The same as <see cref="Ink"/> unless you set it.</summary>
+        public Color Warning { get { return _warning.IsEmpty ? Ink : _warning; } set { _warning = value; } }
         /// <summary>The outline of a field or secondary button.</summary>
         public Color Outline { get; set; }
         /// <summary>The outline of a focused field.</summary>
@@ -83,6 +90,8 @@ namespace Sash.UI.Theming
                 Danger = Color.Firebrick,
                 DangerHover = Hex(0x9E1C1C),
                 DangerPressed = Hex(0x821616),
+                Success = Hex(0x1E7A3C),
+                Warning = Hex(0x8A4B00),
                 Outline = Color.Gray,
                 OutlineFocus = Color.RoyalBlue,
                 Disabled = Hex(0xE9ECF1),
@@ -108,6 +117,8 @@ namespace Sash.UI.Theming
                 Danger = Hex(0xFF9A8F),
                 DangerHover = Hex(0xFFB5AC),
                 DangerPressed = Hex(0xEF8277),
+                Success = Hex(0x7FD69B),
+                Warning = Hex(0xF2B765),
                 Outline = Hex(0x7A8799),
                 OutlineFocus = Hex(0x8AB4FF),
                 Disabled = Hex(0x2A313D),
@@ -146,6 +157,65 @@ namespace Sash.UI.Theming
         }
 
         /// <summary>
+        /// This theme with another accent. The label, hover, pressed, wash and focus colours are
+        /// worked out from it, so any opaque accent gives a theme that passes
+        /// <see cref="Validate"/> as long as the rest of this theme does.
+        /// </summary>
+        public SashTheme WithAccent(Color accent)
+        {
+            if (accent.A < 255) throw new ArgumentException("The accent must be opaque.", nameof(accent));
+            var t = (SashTheme)MemberwiseClone();
+            t.OnDanger = OnDanger; // Before OnAccent changes, because it may be following it.
+            t.Accent = accent;
+            t.OnAccent = SashContrast.BestTextOn(accent, OnAccent, Ink);
+            t.AccentHover = SashContrast.Away(accent, t.OnAccent, 0.1);
+            t.AccentPressed = SashContrast.Away(accent, t.OnAccent, 0.2);
+
+            // A wash as strong as the text on it allows.
+            for (int percent = 10; percent >= 0; percent--)
+            {
+                t.AccentSubtle = SashContrast.Mix(Surface, accent, percent / 100.0);
+                if (SashContrast.Meets(Ink, t.AccentSubtle, SashContrast.AaText) &&
+                    SashContrast.Meets(Danger, t.AccentSubtle, SashContrast.AaText) &&
+                    SashContrast.Meets(Success, t.AccentSubtle, SashContrast.AaText) &&
+                    SashContrast.Meets(Warning, t.AccentSubtle, SashContrast.AaText)) break;
+            }
+            // A pale accent moves toward the text colour until a line in it can be seen.
+            for (int percent = 0; percent <= 100; percent += 5)
+            {
+                t.OutlineFocus = SashContrast.Mix(accent, Ink, percent / 100.0);
+                if (SashContrast.Meets(t.OutlineFocus, Page, SashContrast.AaNonText) &&
+                    SashContrast.Meets(t.OutlineFocus, Surface, SashContrast.AaNonText) &&
+                    SashContrast.Meets(t.OutlineFocus, t.AccentSubtle, SashContrast.AaNonText)) break;
+            }
+            return t;
+        }
+
+        /// <summary>The text colour for a tone, on the page or a surface.</summary>
+        public Color ColorOf(SashTone tone)
+        {
+            switch (tone)
+            {
+                case SashTone.Success: return Success;
+                case SashTone.Warning: return Warning;
+                case SashTone.Danger: return Danger;
+                default: return Ink;
+            }
+        }
+
+        /// <summary>Whether the page is dark, which decides the title bar and scroll bars.</summary>
+        internal bool IsDark
+        {
+            get { return !IsHighContrast() && SashContrast.Ratio(Page, Color.White) > SashContrast.Ratio(Page, Color.Black); }
+        }
+
+        /// <summary>Repaints a form that was opened after the theme was chosen, in that theme.</summary>
+        public static void Apply(Control root)
+        {
+            Apply(_current, root);
+        }
+
+        /// <summary>
         /// Makes <paramref name="theme"/> current and repaints <paramref name="root"/> and
         /// everything in it. Stock labels follow too, unless their colours were set by hand.
         /// </summary>
@@ -171,8 +241,19 @@ namespace Sash.UI.Theming
                 root.BackColor = Current.Page;
                 root.ForeColor = Current.Ink;
             }
+            if (root is Form form)
+            {
+                form.HandleCreated -= OnFormHandleCreated;
+                form.HandleCreated += OnFormHandleCreated;
+                if (form.IsHandleCreated) SashNative.DarkTitleBar(form.Handle, Current.IsDark);
+            }
             Refresh(root);
             root.Invalidate(true);
+        }
+
+        private static void OnFormHandleCreated(object sender, EventArgs e)
+        {
+            SashNative.DarkTitleBar(((Form)sender).Handle, Current.IsDark);
         }
 
         private static void Refresh(Control control)
@@ -206,16 +287,21 @@ namespace Sash.UI.Theming
             Check("OnAccent on Accent", OnAccent, Accent, text);
             Check("OnAccent on AccentHover", OnAccent, AccentHover, text);
             Check("OnAccent on AccentPressed", OnAccent, AccentPressed, text);
-            Check("OnAccent on Danger", OnAccent, Danger, text);
-            Check("OnAccent on DangerHover", OnAccent, DangerHover, text);
-            Check("OnAccent on DangerPressed", OnAccent, DangerPressed, text);
-            Check("Danger on Page", Danger, Page, text);
-            Check("Danger on Surface", Danger, Surface, text);
+            Check("OnDanger on Danger", OnDanger, Danger, text);
+            Check("OnDanger on DangerHover", OnDanger, DangerHover, text);
+            Check("OnDanger on DangerPressed", OnDanger, DangerPressed, text);
+            foreach (SashTone tone in new[] { SashTone.Success, SashTone.Warning, SashTone.Danger })
+            {
+                Check(tone + " on Page", ColorOf(tone), Page, text);
+                Check(tone + " on Surface", ColorOf(tone), Surface, text);
+                Check(tone + " on AccentSubtle", ColorOf(tone), AccentSubtle, text);
+            }
             Check("DisabledInk on Disabled", DisabledInk, Disabled, text);
             Check("Outline on Page", Outline, Page, line);
             Check("Outline on Surface", Outline, Surface, line);
             Check("OutlineFocus on Page", OutlineFocus, Page, line);
             Check("OutlineFocus on Surface", OutlineFocus, Surface, line);
+            Check("OutlineFocus on AccentSubtle", OutlineFocus, AccentSubtle, line);
             return problems;
         }
 
@@ -223,6 +309,19 @@ namespace Sash.UI.Theming
         {
             return Color.FromArgb(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
         }
+    }
+
+    /// <summary>What a message or a row in a list is about.</summary>
+    public enum SashTone
+    {
+        /// <summary>Nothing special.</summary>
+        Neutral,
+        /// <summary>It worked.</summary>
+        Success,
+        /// <summary>Look at this soon.</summary>
+        Warning,
+        /// <summary>It failed, or it cannot be undone.</summary>
+        Danger
     }
 
     /// <summary>A control that stores theme colours and must be told when the theme changes.</summary>

@@ -1,7 +1,6 @@
 using System;
 using System.ComponentModel;
 using System.Drawing;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Sash.UI.Theming;
 
@@ -19,7 +18,7 @@ namespace Sash.UI.Controls
         private bool _multiline;
 
         /// <summary>Creates an empty field.</summary>
-        public SashTextBox() : this(new PlainTextBox { BorderStyle = BorderStyle.None }, new FieldButton(Glyph.Eye) { Visible = false })
+        public SashTextBox() : this(new PlainTextBox(), new FieldButton(Glyph.Eye) { Visible = false })
         {
         }
 
@@ -108,8 +107,8 @@ namespace Sash.UI.Controls
             // The first line sits where a one-line field has it. Scroll bars go to the edge.
             int left = field.X + SashDraw.Px(this, 10);
             int top = field.Y + (LineHeight - Font.Height + 1) / 2;
-            if ((ScrollBars & ScrollBars.Vertical) != 0) right = field.Right - 3;
-            int height = field.Bottom - top - (ScrollBars == ScrollBars.None ? SashDraw.Px(this, 6) : 3);
+            if ((ScrollBars & ScrollBars.Vertical) != 0) right = field.Right - Rim;
+            int height = field.Bottom - top - (ScrollBars == ScrollBars.None ? SashDraw.Px(this, 6) : Rim);
             // Without scroll bars, show whole lines only. Half a line looks like a mistake.
             if (ScrollBars == ScrollBars.None) height = Math.Max(1, height / Font.Height) * Font.Height;
             _box.SetBounds(left, top, Math.Max(1, right - left), Math.Max(1, height));
@@ -170,39 +169,14 @@ namespace Sash.UI.Controls
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public TextBox InnerTextBox { get { return _box; } }
 
+        /// <summary>Selects all the text.</summary>
+        public void SelectAll() { _box.SelectAll(); }
+
         /// <inheritdoc />
         protected override void OnEnabledChanged(EventArgs e)
         {
             if (!Enabled) PasswordVisible = false;
             base.OnEnabledChanged(e);
-        }
-
-        // Windows adds a margin of its own in some fonts, and only to a box with several
-        // lines, so two fields above each other would not line up.
-        private sealed class PlainTextBox : TextBox
-        {
-            private const int EM_SETMARGINS = 0xD3;
-            private const int BothSides = 3;
-
-            protected override void OnHandleCreated(EventArgs e)
-            {
-                base.OnHandleCreated(e);
-                DropMargins();
-            }
-
-            protected override void OnFontChanged(EventArgs e)
-            {
-                base.OnFontChanged(e);
-                DropMargins();
-            }
-
-            private void DropMargins()
-            {
-                if (IsHandleCreated) SendMessage(Handle, EM_SETMARGINS, (IntPtr)BothSides, IntPtr.Zero);
-            }
-
-            [DllImport("user32.dll")]
-            private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
         }
     }
 }

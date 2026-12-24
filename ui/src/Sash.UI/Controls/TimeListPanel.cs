@@ -23,6 +23,7 @@ namespace Sash.UI.Controls
             Padding = new Padding(1);
             _box.Dock = DockStyle.Fill;
             _box.DrawItem += OnDrawItem;
+            _box.HandleCreated += (s, e) => SashNative.DarkScrollBars(_box);
             _box.MouseMove += (s, e) => PointAt(e.Location);
             _box.MouseUp += (s, e) =>
             {
@@ -42,6 +43,7 @@ namespace Sash.UI.Controls
             SashTheme t = SashTheme.Current;
             BackColor = _box.BackColor = t.Surface;
             _box.ForeColor = t.Ink;
+            SashNative.DarkScrollBars(_box);
             _box.AccessibleName = name;
             _box.ItemHeight = Font.Height + SashDraw.Px(this, 10);
             _box.BeginUpdate();

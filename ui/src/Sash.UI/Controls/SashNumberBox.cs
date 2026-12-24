@@ -130,6 +130,15 @@ namespace Sash.UI.Controls
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public NumericUpDown InnerNumericUpDown { get { return _box; } }
 
+        /// <inheritdoc />
+        public override void Clear()
+        {
+            Value = Math.Max(Minimum, Math.Min(Maximum, 0));
+            // A number that was typed but not left yet is still in the box when Value was 0 already.
+            _box.Text = Value.ToString((ThousandsSeparator ? "N" : "F") + DecimalPlaces);
+            ErrorText = "";
+        }
+
         private protected override void PlaceInner(Rectangle field, int right)
         {
             // The stock control keeps room for the arrows it no longer shows. Let that part
