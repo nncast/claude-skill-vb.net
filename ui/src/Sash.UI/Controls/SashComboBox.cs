@@ -126,12 +126,22 @@ namespace Sash.UI.Controls
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public ComboBox InnerComboBox { get { return _box; } }
 
+        /// <summary>Selects nothing and removes the error. The choices stay.</summary>
+        public override void Clear()
+        {
+            SelectedIndex = -1;
+            base.Clear();
+        }
+
+        /// <summary>The words shown for an item, which are not always its ToString.</summary>
+        public string GetItemText(object item) { return _box.GetItemText(item); }
+
         private protected override void PlaceInner(Rectangle field, int right)
         {
             if (_box == null) return; // Still inside the base constructor.
-            int left = field.X + (DropDownStyle == ComboBoxStyle.DropDown ? SashDraw.Px(this, 7) : 3);
-            _box.Fit(field.Height - 5);
-            _box.SetBounds(left, field.Y + 3, Math.Max(1, field.Right - 2 - left), _box.Height);
+            int left = field.X + (DropDownStyle == ComboBoxStyle.DropDown ? SashDraw.Px(this, 7) : Rim);
+            _box.Fit(field.Height + 1 - 2 * Rim);
+            _box.SetBounds(left, field.Y + Rim, Math.Max(1, field.Right + 1 - Rim - left), _box.Height);
         }
 
         /// <summary>A stock combo box that paints its own face, arrow and rows.</summary>
@@ -237,6 +247,13 @@ namespace Sash.UI.Controls
                 _font = IntPtr.Zero;
             }
 
+            // The list is a window of its own, with its own scroll bar.
+            private void DarkList()
+            {
+                var info = new ComboInfo { Size = Marshal.SizeOf(typeof(ComboInfo)) };
+                if (GetComboBoxInfo(Handle, ref info)) SashNative.DarkScrollBars(info.List);
+            }
+
             // Rows in the list are taller than the face, which has to fit inside the field.
             private void SetRowHeight()
             {
@@ -246,12 +263,14 @@ namespace Sash.UI.Controls
             protected override void OnHandleCreated(EventArgs e)
             {
                 base.OnHandleCreated(e);
+                DarkList();
                 SetRowHeight();
                 FitEdit();
             }
 
             protected override void OnDropDown(EventArgs e)
             {
+                DarkList(); // The theme may have changed since.
                 SetRowHeight();
                 DropDownHeight = RowHeight * Math.Max(1, Math.Min(Items.Count, MaxDropDownItems)) + 2;
                 base.OnDropDown(e);
@@ -296,6 +315,16 @@ namespace Sash.UI.Controls
 
             [DllImport("user32.dll", CharSet = CharSet.Unicode)]
             private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string title);
+
+            [StructLayout(LayoutKind.Sequential)]
+            private struct ComboInfo
+            {
+                public int Size, ItemLeft, ItemTop, ItemRight, ItemBottom, ButtonLeft, ButtonTop, ButtonRight, ButtonBottom, State;
+                public IntPtr Combo, Item, List;
+            }
+
+            [DllImport("user32.dll")]
+            private static extern bool GetComboBoxInfo(IntPtr combo, ref ComboInfo info);
 
             [DllImport("user32.dll")]
             private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);

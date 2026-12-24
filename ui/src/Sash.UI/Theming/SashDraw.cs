@@ -8,10 +8,13 @@ namespace Sash.UI.Theming
 {
     internal static class SashDraw
     {
+        /// <summary>Set by tests, which cannot change the scaling of the display.</summary>
+        internal static int? FakeDpi;
+
         /// <summary>Converts a length designed at 96 DPI to the control's own DPI.</summary>
         public static int Px(Control control, float length)
         {
-            return (int)Math.Round(length * Dpi(control) / 96f);
+            return (int)Math.Round(length * (FakeDpi ?? Dpi(control)) / 96f);
         }
 
 #if NETFRAMEWORK
@@ -77,6 +80,44 @@ namespace Sash.UI.Theming
                     using (var pen = new Pen(line, width)) g.DrawPath(pen, path);
             }
             g.SmoothingMode = previous;
+        }
+
+        /// <summary>
+        /// A round badge that says what a message is about by its shape as well as its colour:
+        /// a tick, an exclamation mark, a cross or an i. A question about something dangerous
+        /// gets the exclamation mark, because nothing has failed yet.
+        /// </summary>
+        public static void Badge(Graphics g, Rectangle r, SashTone tone, bool asking = false)
+        {
+            SashTheme t = SashTheme.Current;
+            GraphicsState saved = g.Save();
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TranslateTransform(r.X, r.Y);
+            g.ScaleTransform(r.Width / 24f, r.Height / 24f);
+            using (var fill = new SolidBrush(tone == SashTone.Neutral ? t.OutlineFocus : t.ColorOf(tone))) g.FillEllipse(fill, 1, 1, 22, 22);
+            using (var pen = new Pen(t.Surface, 2.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            using (var dot = new SolidBrush(t.Surface))
+            {
+                switch (asking && tone == SashTone.Danger ? SashTone.Warning : tone)
+                {
+                    case SashTone.Success:
+                        g.DrawLines(pen, new[] { new PointF(7, 12.5f), new PointF(10.5f, 16), new PointF(17, 8.5f) });
+                        break;
+                    case SashTone.Danger:
+                        g.DrawLine(pen, 8, 8, 16, 16);
+                        g.DrawLine(pen, 16, 8, 8, 16);
+                        break;
+                    case SashTone.Warning:
+                        g.DrawLine(pen, 12, 6.5f, 12, 13);
+                        g.FillEllipse(dot, 10.5f, 15.8f, 3, 3);
+                        break;
+                    default:
+                        g.FillEllipse(dot, 10.5f, 5.4f, 3, 3);
+                        g.DrawLine(pen, 12, 11.5f, 12, 17.5f);
+                        break;
+                }
+            }
+            g.Restore(saved);
         }
 
         /// <summary>One row of a drop-down list.</summary>

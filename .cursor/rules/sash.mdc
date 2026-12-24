@@ -387,14 +387,44 @@ repos have no equivalent of.
 
 ## The toolbox, and what each part is for
 
-Across all six repos the designers reach for seventeen Windows Forms types
-and no more: Label 522, Panel 245, Button 227, TextBox 138, ListView 58 (with
-337 ColumnHeaders), ComboBox 57, PictureBox 37, TableLayoutPanel 30,
-DateTimePicker 17, NumericUpDown 10, MaskedTextBox 9, FlowLayoutPanel 1, and
-`Chart` four times on the billing and MWRS admin dashboards. In code there are
-eleven `Timer`s (Toast's fade) and three `ToolTip`s. PowerPacks
-`RectangleShape` and `OvalShape` draw the cards in five of the six; simple-crud
-dropped them in its flat redesign and draws nothing.
+Buttons and fields in all six repos come from Sash.UI, the library in this
+repo's `ui/` folder: SashButton 272, SashTextBox 107, SashComboBox 68,
+SashDateBox 21, SashNumberBox 10, SashTimeBox 3. The rest is stock: Label 384,
+Panel 245, ListView 77, TextBox 49 (search boxes), PictureBox 31,
+TableLayoutPanel 29, a few TabControls, and a `Chart` on the billing and MWRS
+admin dashboards. PowerPacks `RectangleShape` draws the cards in five of the
+six (134 of them); simple-crud dropped them in its flat redesign and draws
+nothing.
+
+### Sash.UI first
+
+Before reaching for a stock control, check whether Sash.UI has it. It keeps the
+colours at WCAG AA, and a new stock button next to Sash ones looks wrong.
+`ui/README.md` has the full list and examples.
+
+| The task | Sash.UI |
+| --- | --- |
+| A button | `SashButton`, with a `Variant`: Primary, Secondary, Destructive, Quiet |
+| A text, password, number, date, time or drop-down field | `SashTextBox`, `SashNumberBox`, `SashDateBox`, `SashTimeBox`, `SashComboBox`. The label, hint and error are built in, so add no Label and no ErrorProvider |
+| Required fields | `If Not SashField.AllFilled(txtName, cmbUnit) Then Exit Sub` |
+| One bad value | `txtPrice.Refuse("Enter a number, such as 35.00")` |
+
+Newer than the 0.2.0 DLL the apps carry in `lib/`, so update the DLL first:
+`SashListView`, `SashSearchBox`, `SashCheckBox`, `SashRadioButton`,
+`SashMessage` (for `MsgBox`), `SashToast` (for each app's own `Toast`), and the
+`DestructiveOutline` variant.
+
+Traps when converting a form:
+
+- **A field sets its own height from its font**, message line included: 90 px
+  at Segoe UI 12, 81 px at 10.2. Space the rows for that.
+- **`Focused` on a field is always False in 0.2.0.** Use `ContainsFocus`.
+- **A form kept as VB's default instance keeps its old messages.** Clear
+  `ErrorText` in `Load`.
+- **Fields are transparent**, so the panel behind needs a colour of its own.
+- **`SashDateBox` drops the time of day.** Add a `SashTimeBox` if it matters.
+
+### Stock controls
 
 That is not the whole box, it is what a list-and-dialog CRUD app needs. When a
 new task does not fit that shape, pick from the table rather than bending a

@@ -17,7 +17,9 @@ namespace Sash.UI.Controls
         /// <summary>Deletes or discards. Filled with the danger colour.</summary>
         Destructive,
         /// <summary>A low-weight action. Text only until hovered.</summary>
-        Quiet
+        Quiet,
+        /// <summary>Deletes or discards, where a filled button would shout. Outlined until hovered.</summary>
+        DestructiveOutline
     }
 
     /// <summary>
@@ -122,6 +124,8 @@ namespace Sash.UI.Controls
             {
                 SashTheme t = SashTheme.Current;
                 if (!Enabled) return _variant == SashButtonVariant.Quiet ? Color.Transparent : t.Disabled;
+                if (_variant == SashButtonVariant.DestructiveOutline)
+                    return _pressed ? t.DangerPressed : _hovered ? t.DangerHover : t.Surface;
                 if (!IsFilled)
                 {
                     if (_hovered || _pressed) return t.AccentSubtle;
@@ -143,8 +147,10 @@ namespace Sash.UI.Controls
             {
                 SashTheme t = SashTheme.Current;
                 if (!Enabled) return t.DisabledInk;
+                if (_variant == SashButtonVariant.DestructiveOutline) return _pressed || _hovered ? t.OnDanger : t.Danger;
                 if (!IsFilled) return t.Ink;
-                return HasOverride ? OverrideInk() : t.OnAccent;
+                if (HasOverride) return OverrideInk();
+                return _variant == SashButtonVariant.Destructive ? t.OnDanger : t.OnAccent;
             }
         }
 
@@ -156,18 +162,7 @@ namespace Sash.UI.Controls
 
         private Color OverrideFill()
         {
-            // Shift away from the label colour, so hovering never lowers the contrast.
-            double amount = _pressed ? 0.2 : _hovered ? 0.1 : 0;
-            bool lightInk = SashContrast.RelativeLuminance(OverrideInk()) >
-                            SashContrast.RelativeLuminance(_accentOverride);
-            int target = lightInk ? 0 : 255;
-            Color c = _accentOverride;
-            return Color.FromArgb(Mix(c.R, target, amount), Mix(c.G, target, amount), Mix(c.B, target, amount));
-        }
-
-        private static int Mix(int from, int to, double amount)
-        {
-            return (int)Math.Round(from + (to - from) * amount);
+            return SashContrast.Away(_accentOverride, OverrideInk(), _pressed ? 0.2 : _hovered ? 0.1 : 0);
         }
 
         /// <inheritdoc />
@@ -176,7 +171,9 @@ namespace Sash.UI.Controls
             SashTheme t = SashTheme.Current;
             var bounds = new Rectangle(0, 0, Width - 1, Height - 1);
             Color ink = CurrentInk;
-            Color line = _variant == SashButtonVariant.Secondary && Enabled ? t.Outline : Color.Transparent;
+            Color line = !Enabled ? Color.Transparent
+                : _variant == SashButtonVariant.Secondary ? t.Outline
+                : _variant == SashButtonVariant.DestructiveOutline ? t.Danger : Color.Transparent;
 
             int radius = SashDraw.Px(this, t.CornerRadius);
             SashDraw.Box(e.Graphics, bounds, radius, CurrentFill, line);
@@ -268,6 +265,30 @@ namespace Sash.UI.Controls
         {
             _pressed = false;
             base.OnMouseUp(mevent);
+            Invalidate();
+        }
+
+        /// <inheritdoc />
+        protected override void OnKeyDown(KeyEventArgs kevent)
+        {
+            // Space holds a button down as the mouse does, so it should look held down too.
+            if (kevent.KeyData == Keys.Space) { _pressed = true; Invalidate(); }
+            base.OnKeyDown(kevent);
+        }
+
+        /// <inheritdoc />
+        protected override void OnKeyUp(KeyEventArgs kevent)
+        {
+            _pressed = false;
+            base.OnKeyUp(kevent);
+            Invalidate();
+        }
+
+        /// <inheritdoc />
+        protected override void OnLostFocus(EventArgs e)
+        {
+            _pressed = false;
+            base.OnLostFocus(e);
             Invalidate();
         }
 

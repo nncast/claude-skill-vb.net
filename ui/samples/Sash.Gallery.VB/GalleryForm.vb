@@ -27,7 +27,9 @@ Public Class GalleryForm
         AddButton(buttons, "&Cancel", SashButtonVariant.Quiet, 212)
         Dim custom = AddButton(buttons, "Custom fill", SashButtonVariant.Primary, 264)
         custom.AccentOverride = Color.Gold
-        AddButton(buttons, "Unavailable", SashButtonVariant.Primary, 316).Enabled = False
+        AddButton(buttons, "&Void order", SashButtonVariant.DestructiveOutline, 316)
+        Dim list = AddButton(buttons, "Show a &list", SashButtonVariant.Secondary, 368)
+        AddHandler list.Click, Sub() ShowOrders()
 
         Dim fields As New SashCard() With {.Title = "Text", .Location = New Point(260, 24), .Size = New Size(344, 492)}
         fields.Controls.Add(New SashTextBox() With {.LabelText = "Product name", .Text = "5 gallon refill", .Location = New Point(16, 56), .Size = New Size(312, 84)})
@@ -66,6 +68,12 @@ Public Class GalleryForm
     Public Sub SwitchTheme()
         isDark = Not isDark
         SashTheme.Apply(If(isDark, SashTheme.Dark(), SashTheme.Light()), Me)
+    End Sub
+
+    Private Sub ShowOrders()
+        Using orders As New OrdersForm()
+            orders.ShowDialog(Me)
+        End Using
     End Sub
 
     Private Function PlusIcon() As Bitmap

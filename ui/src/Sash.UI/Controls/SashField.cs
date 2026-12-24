@@ -23,6 +23,8 @@ namespace Sash.UI.Controls
         private bool _active;
         private bool _arranging;
         private int _askedHeight;
+        private bool _compact;
+        private int _rim;
 
         private protected SashField(Control inner, params FieldButton[] buttons)
         {
@@ -39,6 +41,7 @@ namespace Sash.UI.Controls
             _inner.KeyDown += (s, e) => OnKeyDown(e);
             _inner.KeyPress += (s, e) => OnKeyPress(e);
             _inner.KeyUp += (s, e) => OnKeyUp(e);
+            _inner.HandleCreated += (s, e) => SashNative.DarkScrollBars(_inner);
 
             // Buttons go first in z-order, so they sit above the inner control.
             for (int i = 0; i < buttons.Length; i++)
@@ -85,6 +88,37 @@ namespace Sash.UI.Controls
         {
             get { return _error; }
             set { _error = value ?? ""; _refused = false; Describe(); }
+        }
+
+        /// <summary>
+        /// Leaves out the empty line below the field, for a row of filters. The field grows when
+        /// it has a hint or an error to show, so leave room under it if it can have one.
+        /// </summary>
+        [Category("Sash"), DefaultValue(false), RefreshProperties(RefreshProperties.All)]
+        [Description("Leaves out the line below the field until there is a hint or an error to show.")]
+        public virtual bool Compact
+        {
+            get { return _compact; }
+            set { _compact = value; Arrange(); }
+        }
+
+        /// <summary>True while the cursor is anywhere in the field, its buttons included.</summary>
+        public override bool Focused { get { return ContainsFocus; } }
+
+        /// <summary>
+        /// Empties the field and removes its error. A number field goes back to 0, or to the
+        /// nearest value it allows.
+        /// </summary>
+        public virtual void Clear()
+        {
+            Text = "";
+            ErrorText = "";
+        }
+
+        /// <summary>Empties every one of these fields, for example to start a new record.</summary>
+        public static void ClearAll(params SashField[] fields)
+        {
+            foreach (SashField field in fields) field.Clear();
         }
 
         /// <summary>
@@ -163,12 +197,17 @@ namespace Sash.UI.Controls
             _inner.BackColor = Enabled ? t.Surface : t.Disabled;
             _inner.ForeColor = Enabled ? t.Ink : t.DisabledInk;
             foreach (FieldButton button in _buttons) button.BackColor = _inner.BackColor;
+            if (_rim != Rim) { _rim = Rim; Arrange(); } // The theme decides how round the corners are.
+            SashNative.DarkScrollBars(_inner);
             Invalidate(true);
         }
 
-        private void Describe()
+        /// <summary>What a screen reader calls the field.</summary>
+        private protected virtual string SpokenName { get { return _label; } }
+
+        private protected void Describe()
         {
-            _inner.AccessibleName = _label;
+            _inner.AccessibleName = SpokenName;
             _inner.AccessibleDescription = ShownError.Length > 0 ? ShownError : _hint;
             Arrange();
             Invalidate();
@@ -185,12 +224,37 @@ namespace Sash.UI.Controls
             }
         }
 
-        // The box around one line. At least 30, so that buttons are no smaller than the 24
-        // pixel minimum target.
-        private protected int LineHeight { get { return Math.Max(Font.Height + SashDraw.Px(this, 13), SashDraw.Px(this, 30)); } }
+        // The box around one line. High enough that buttons are no smaller than the 24 pixel
+        // minimum target.
+        private protected int LineHeight
+        {
+            get
+            {
+                int least = Math.Max(SashDraw.Px(this, 30), SashDraw.Px(this, 24) + 2 * Rim - 1);
+                return Math.Max(Font.Height + SashDraw.Px(this, 13), least);
+            }
+        }
+
+        /// <summary>How far square things inside the box stay from its edge, to miss the round corners.</summary>
+        private protected int Rim
+        {
+            get
+            {
+                // A corner cuts in by 0.3 of its radius. One more for the line itself.
+                int corner = (int)Math.Ceiling(SashDraw.Px(this, SashTheme.Current.CornerRadius) * 0.3);
+                return Math.Max(3, corner + 1);
+            }
+        }
 
         // Always leaves room for a message, so showing an error does not move the form around.
-        private int MessageHeight { get { return SashDraw.Px(this, 4) + Font.Height + 2; } }
+        private int MessageHeight
+        {
+            get
+            {
+                if (_compact && _hint.Length == 0 && ShownError.Length == 0) return 2;
+                return SashDraw.Px(this, 4) + Font.Height + 2;
+            }
+        }
 
         private int OneLineHeight { get { return LabelHeight + 1 + LineHeight + MessageHeight; } }
 
@@ -227,23 +291,26 @@ namespace Sash.UI.Controls
             }
 
             Rectangle field = FieldBounds;
-            int side = field.Height - 5;
-            int right = field.Right - 2;
+            int side = field.Height + 1 - 2 * Rim;
+            int right = field.Right + 1 - Rim;
             for (int i = _buttons.Length - 1; i >= 0; i--)
             {
                 int width = HasButtons ? side : 0;
                 right -= width;
-                _buttons[i].SetBounds(right, field.Y + 3, width, width);
+                _buttons[i].SetBounds(right, field.Y + Rim, width, width);
             }
             PlaceInner(field, HasButtons && _buttons.Length > 0 ? right : field.Right - SashDraw.Px(this, 10));
         }
 
         private protected virtual bool HasButtons { get { return true; } }
 
+        /// <summary>The space left of the inner control.</summary>
+        private protected virtual int Inset { get { return SashDraw.Px(this, 10); } }
+
         /// <summary>Puts the inner control in the field, left of <paramref name="right"/>.</summary>
         private protected virtual void PlaceInner(Rectangle field, int right)
         {
-            int left = field.X + SashDraw.Px(this, 10);
+            int left = field.X + Inset;
             _inner.Width = Math.Max(1, right - left);
             _inner.Location = new Point(left, field.Y + (field.Height - _inner.Height + 1) / 2);
         }
